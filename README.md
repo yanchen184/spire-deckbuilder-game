@@ -1,5 +1,5 @@
 # React Slay the Spire
-[![Deploy to Cloudflare](https://github.com/yanchen184/react-slay-the-spire/actions/workflows/deploy.yml/badge.svg)](https://github.com/yanchen184/react-slay-the-spire/actions/workflows/deploy.yml)
+[![Deploy to Cloudflare](https://github.com/yanchen184/spire-deckbuilder-game/actions/workflows/deploy.yml/badge.svg)](https://github.com/yanchen184/spire-deckbuilder-game/actions/workflows/deploy.yml)
 
 基於《殺戮尖塔》(Slay the Spire) 的卡牌遊戲，使用 React 開發。這是一個結合了卡牌構築和 Roguelike 元素的回合制戰鬥遊戲。
 
@@ -72,7 +72,7 @@
 
 克隆倉庫：
 ```
-git clone https://github.com/yanchen184/react-slay-the-spire.git
+git clone https://github.com/yanchen184/spire-deckbuilder-game.git
 cd react-slay-the-spire
 ```
 
