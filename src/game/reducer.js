@@ -8,6 +8,8 @@ import { createReward } from './rewards.js';
 import { createRng, randomSeed } from './rng.js';
 import { afterMove, reactToHpLoss, rollIntent, spawnEnemy } from './enemyMoves.js';
 import { relicOf } from './relics.js';
+import { tr } from '../i18n/index.js';
+import { enemyName, moveName, relicName } from '../i18n/text.js';
 
 export const GAME_STATE = {
   START: 'start',
@@ -133,7 +135,7 @@ const selectCharacter = (state, characterId) => {
   };
 };
 
-const COMBAT_LABEL = { easy: '戰鬥', elite: '精英戰', boss: '首領戰' };
+const COMBAT_LABEL = { easy: ['戰鬥', 'Combat'], elite: ['精英戰', 'Elite combat'], boss: ['首領戰', 'Boss combat'] };
 
 // 每場戰鬥重設格擋、狀態、力量、敏捷與雷珠；生命值沿用上一場。
 const startCombat = (state, floor, difficulty) => {
@@ -161,10 +163,10 @@ const startCombat = (state, floor, difficulty) => {
   });
 
   const relic = relicOf(setup.player);
-  let combat = { player: setup.player, enemy: setup.currentEnemy, messages: [`第 ${floor} 層${COMBAT_LABEL[difficulty]}開始！對戰 ${setup.currentEnemy.name}`] };
+  let combat = { player: setup.player, enemy: setup.currentEnemy, messages: [tr(`第 ${floor} 層${COMBAT_LABEL[difficulty][0]}開始！對戰 ${setup.currentEnemy.name}`, `Floor ${floor}: ${COMBAT_LABEL[difficulty][1]} vs ${enemyName(setup.currentEnemy)}!`)] };
   if (relic?.channelOnStart) combat = channelOrb(combat, relic.channelOnStart);
   const drawn = drawCards({ ...setup, player: combat.player, currentEnemy: combat.enemy }, HAND_SIZE + (relic?.firstTurnDraw ?? 0));
-  return appendLog(drawn, relic?.firstTurnDraw ? [...combat.messages, `${relic.name}：多抽 ${relic.firstTurnDraw} 張牌`] : combat.messages);
+  return appendLog(drawn, relic?.firstTurnDraw ? [...combat.messages, tr(`${relic.name}：多抽 ${relic.firstTurnDraw} 張牌`, `${relicName(relic)}: draw ${relic.firstTurnDraw} extra cards`)] : combat.messages);
 };
 
 const startFloor = (state, floor) => {
@@ -181,7 +183,7 @@ const startFloor = (state, floor) => {
     discardPile: [],
     exhaustPile: [],
     combatLog: []
-  }, [`第 ${floor} 層：歇腳處`]);
+  }, [tr(`第 ${floor} 層：歇腳處`, `Floor ${floor}: Resting spot`)]);
 };
 
 const startGame = (state, payload) => {
@@ -197,7 +199,7 @@ const finishCombat = (state, messages) => withRng(state, (rng) => {
   const healed = Math.min(state.player.maxHealth, state.player.currentHealth + heal) - state.player.currentHealth;
   const player = { ...state.player, currentHealth: state.player.currentHealth + healed, block: 0, orbs: [] };
   const reward = createReward(rng, player.id, enemy.difficulty);
-  const relicMessage = healed > 0 ? [`${relic.name}：回復 ${healed} 點生命`] : [];
+  const relicMessage = healed > 0 ? [tr(`${relic.name}：回復 ${healed} 點生命`, `${relicName(relic)}: healed ${healed} HP`)] : [];
   const cleared = enemy.difficulty === 'boss';
   return appendLog({
     ...state,
@@ -206,7 +208,7 @@ const finishCombat = (state, messages) => withRng(state, (rng) => {
     gold: state.gold + reward.gold,
     reward: cleared ? { ...reward, cardChoices: [] } : reward,
     isPlayerTurn: true
-  }, [...messages, `戰鬥勝利！擊敗了 ${enemy.name}`, ...relicMessage, ...(cleared ? ['你登上了長階頂端！'] : [])]);
+  }, [...messages, tr(`戰鬥勝利！擊敗了 ${enemy.name}`, `Victory! Defeated ${enemyName(enemy)}`), ...relicMessage, ...(cleared ? [tr('你登上了長階頂端！', 'You reached the top of the stair!')] : [])]);
 });
 
 /** 一個動作結束後判定勝負：敵人倒下就結算，玩家倒下就結束這局。 */
@@ -223,11 +225,11 @@ const enemyReactsToCard = (player, before, enemy, card) => {
   const messages = [...reaction.messages];
   if (card.type === 'skill' && nextEnemy.enrage > 0) {
     nextEnemy = { ...nextEnemy, strength: nextEnemy.strength + nextEnemy.enrage };
-    messages.push(`${nextEnemy.name} 被激怒，獲得 ${nextEnemy.enrage} 點力量`);
+    messages.push(tr(`${nextEnemy.name} 被激怒，獲得 ${nextEnemy.enrage} 點力量`, `${enemyName(nextEnemy)} is enraged and gains ${nextEnemy.enrage} Strength`));
   }
   if (card.type === 'attack' && nextEnemy.sharpHide > 0 && nextEnemy.currentHealth > 0) {
     nextPlayer = absorbDamage(nextPlayer, nextEnemy.sharpHide);
-    messages.push(`尖刺反彈 ${nextEnemy.sharpHide} 點傷害`);
+    messages.push(tr(`尖刺反彈 ${nextEnemy.sharpHide} 點傷害`, `Spikes deal ${nextEnemy.sharpHide} damage back`));
   }
   return { player: nextPlayer, enemy: nextEnemy, messages };
 };
@@ -256,7 +258,7 @@ const playCard = (state, card) => {
 
 const endTurn = (state) => {
   if (!inCombat(state) || !state.isPlayerTurn) return state;
-  const passives = triggerPassives({ player: state.player, enemy: state.currentEnemy, messages: ['玩家結束回合'] });
+  const passives = triggerPassives({ player: state.player, enemy: state.currentEnemy, messages: [tr('玩家結束回合', 'You end your turn')] });
   const reaction = reactToHpLoss(state.currentEnemy, passives.enemy, { isAttack: false });
   return settle({
     ...state,
@@ -268,7 +270,7 @@ const endTurn = (state) => {
   }, [...passives.messages, ...reaction.messages]);
 };
 
-const STATUS_LABEL = { weak: '虛弱', vulnerable: '易傷' };
+const STATUS_LABEL = { weak: ['虛弱', 'Weak'], vulnerable: ['易傷', 'Vulnerable'] };
 
 /** 執行敵人意圖，回傳 { player, enemy, messages, slimed }。 */
 export const resolveIntent = (player, enemy) => {
@@ -285,50 +287,53 @@ export const resolveIntent = (player, enemy) => {
       blocked += Math.min(p.block, damage);
       p = absorbDamage(p, damage);
     }
-    const total = hits > 1 ? `${damage}×${hits} 點傷害` : `${damage} 點傷害`;
-    messages.push(`${e.name} 使用${intent.name}，造成 ${total}${blocked > 0 ? `（${blocked} 點被格擋）` : ''}`);
+    const total = hits > 1 ? `${damage}×${hits}` : `${damage}`;
+    messages.push(tr(
+      `${e.name} 使用${intent.name}，造成 ${total} 點傷害${blocked > 0 ? `（${blocked} 點被格擋）` : ''}`,
+      `${enemyName(e)} uses ${moveName(e, intent)} for ${total} damage${blocked > 0 ? ` (${blocked} blocked)` : ''}`
+    ));
   } else if (intent.id === 'sleep') {
-    messages.push(`${e.name} 正在沉睡`);
+    messages.push(tr(`${e.name} 正在沉睡`, `${enemyName(e)} is asleep`));
   } else if (intent.id === 'stun') {
-    messages.push(`${e.name} 暈眩中，無法行動`);
+    messages.push(tr(`${e.name} 暈眩中，無法行動`, `${enemyName(e)} is dazed and cannot act`));
   } else {
-    messages.push(`${e.name} 使用${intent.name}`);
+    messages.push(tr(`${e.name} 使用${intent.name}`, `${enemyName(e)} uses ${moveName(e, intent)}`));
   }
 
   if (intent.block) {
     e = { ...e, block: e.block + intent.block };
-    messages.push(`${e.name} 獲得 ${intent.block} 點格擋`);
+    messages.push(tr(`${e.name} 獲得 ${intent.block} 點格擋`, `${enemyName(e)} gains ${intent.block} Block`));
   }
   if (intent.strength) {
     e = { ...e, strength: e.strength + intent.strength };
-    messages.push(`${e.name} 獲得 ${intent.strength} 點力量`);
+    messages.push(tr(`${e.name} 獲得 ${intent.strength} 點力量`, `${enemyName(e)} gains ${intent.strength} Strength`));
   }
   if (intent.ritual) {
     e = { ...e, ritual: (e.ritual ?? 0) + intent.ritual };
-    messages.push(`${e.name} 獲得禱言：每回合結束獲得 ${intent.ritual} 點力量`);
+    messages.push(tr(`${e.name} 獲得禱言：每回合結束獲得 ${intent.ritual} 點力量`, `${enemyName(e)} gains Prayer: +${intent.ritual} Strength at the end of each turn`));
   }
   if (intent.enrage) {
     e = { ...e, enrage: intent.enrage };
-    messages.push(`${e.name} 進入激怒：你每使用一張技能，它獲得 ${intent.enrage} 點力量`);
+    messages.push(tr(`${e.name} 進入激怒：你每使用一張技能，它獲得 ${intent.enrage} 點力量`, `${enemyName(e)} becomes enraged: +${intent.enrage} Strength whenever you play a Skill`));
   }
   if (intent.sharpHide) {
     e = { ...e, sharpHide: intent.sharpHide };
-    messages.push(`${e.name} 長出尖刺：你每使用一張攻擊，受到 ${intent.sharpHide} 點傷害`);
+    messages.push(tr(`${e.name} 長出尖刺：你每使用一張攻擊，受到 ${intent.sharpHide} 點傷害`, `${enemyName(e)} grows spikes: you take ${intent.sharpHide} damage whenever you play an Attack`));
   }
   ['weak', 'vulnerable'].forEach((key) => {
     if (!intent[key]) return;
     p = { ...p, [key]: (p[key] ?? 0) + intent[key] };
-    messages.push(`玩家獲得 ${intent[key]} 層${STATUS_LABEL[key]}`);
+    messages.push(tr(`玩家獲得 ${intent[key]} 層${STATUS_LABEL[key][0]}`, `You gain ${intent[key]} ${STATUS_LABEL[key][1]}`));
   });
   if (intent.playerStrength) {
     p = { ...p, strength: p.strength + intent.playerStrength };
-    messages.push(`玩家失去 ${-intent.playerStrength} 點力量`);
+    messages.push(tr(`玩家失去 ${-intent.playerStrength} 點力量`, `You lose ${-intent.playerStrength} Strength`));
   }
   if (intent.playerDexterity) {
     p = { ...p, dexterity: p.dexterity + intent.playerDexterity };
-    messages.push(`玩家失去 ${-intent.playerDexterity} 點敏捷`);
+    messages.push(tr(`玩家失去 ${-intent.playerDexterity} 點敏捷`, `You lose ${-intent.playerDexterity} Dexterity`));
   }
-  if (intent.slimed) messages.push(`${intent.slimed} 張焦油被塞進你的棄牌堆`);
+  if (intent.slimed) messages.push(tr(`${intent.slimed} 張焦油被塞進你的棄牌堆`, `${intent.slimed} Tar added to your discard pile`));
 
   return { player: p, enemy: e, messages, slimed: intent.slimed ?? 0 };
 };
@@ -345,11 +350,11 @@ const enemyTurnEnd = (enemy, intent) => {
   const messages = [];
   if (next.asleep && next.metallicize > 0) {
     next = { ...next, block: next.block + next.metallicize };
-    messages.push(`${next.name} 的石甲：獲得 ${next.metallicize} 點格擋`);
+    messages.push(tr(`${next.name} 的石甲：獲得 ${next.metallicize} 點格擋`, `${enemyName(next)}'s stone armor: +${next.metallicize} Block`));
   }
   if (next.ritual > 0 && intent.id !== 'incantation') {
     next = { ...next, strength: next.strength + next.ritual };
-    messages.push(`${next.name} 的禱言：獲得 ${next.ritual} 點力量`);
+    messages.push(tr(`${next.name} 的禱言：獲得 ${next.ritual} 點力量`, `${enemyName(next)}'s prayer: +${next.ritual} Strength`));
   }
   return { enemy: tickDebuffs(next), messages };
 };
@@ -388,7 +393,7 @@ const startPlayerTurn = (state) => {
     isPlayerTurn: true
   }));
   const drawn = drawCards(rolled, HAND_SIZE);
-  return blockNextTurn > 0 ? appendLog(drawn, [`獲得上回合保留的 ${blockNextTurn} 點格擋`]) : drawn;
+  return blockNextTurn > 0 ? appendLog(drawn, [tr(`獲得上回合保留的 ${blockNextTurn} 點格擋`, `Gained ${blockNextTurn} Block saved from last turn`)]) : drawn;
 };
 
 const chooseRewardCard = (state, cardId) => {

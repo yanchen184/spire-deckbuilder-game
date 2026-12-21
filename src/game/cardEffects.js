@@ -1,9 +1,14 @@
 import { absorbDamage, attackDamage, blockAmount } from './rules.js';
 import { channelOrb, evokeOrbs } from './orbs.js';
+import { tr } from '../i18n/index.js';
+import { cardName, enemyName } from '../i18n/text.js';
 
-const addStatus = (target, card, key, label, messages) => {
+const addStatus = (target, card, key, [zhLabel, enLabel], messages) => {
   if (card.effect !== key) return target;
-  messages.push(`${target.name} 獲得 ${card.effectValue} 層${label}`);
+  messages.push(tr(
+    `${target.name} 獲得 ${card.effectValue} 層${zhLabel}`,
+    `${enemyName(target)} gains ${card.effectValue} ${enLabel}`
+  ));
   return { ...target, [key]: (target[key] ?? 0) + card.effectValue };
 };
 
@@ -11,9 +16,9 @@ const baseDamage = (card, player) =>
   card.effect === 'dynamic' ? player[card.dynamicStat] ?? 0 : card.value;
 
 const applyDebuffs = (enemy, card, messages) => {
-  let next = addStatus(enemy, card, 'vulnerable', '易傷', messages);
-  next = addStatus(next, card, 'weak', '虛弱', messages);
-  return addStatus(next, card, 'poison', '中毒', messages);
+  let next = addStatus(enemy, card, 'vulnerable', ['易傷', 'Vulnerable'], messages);
+  next = addStatus(next, card, 'weak', ['虛弱', 'Weak'], messages);
+  return addStatus(next, card, 'poison', ['中毒', 'Poison'], messages);
 };
 
 // 多段攻擊每段各自計算力量、虛弱、易傷並被格擋吸收；敵人倒下就停。
@@ -22,7 +27,8 @@ const applyAttack = (player, enemy, card, messages) => {
   const damage = attackDamage(baseDamage(card, player), player, enemy);
   let next = enemy;
   for (let i = 0; i < hits && next.currentHealth > 0; i += 1) next = absorbDamage(next, damage);
-  messages.push(`對 ${enemy.name} 造成 ${hits > 1 ? `${damage}×${hits}` : damage} 點傷害`);
+  const total = hits > 1 ? `${damage}×${hits}` : `${damage}`;
+  messages.push(tr(`對 ${enemy.name} 造成 ${total} 點傷害`, `Dealt ${total} damage to ${enemyName(enemy)}`));
   return applyDebuffs(next, card, messages);
 };
 
@@ -33,7 +39,11 @@ const applySelf = (player, card, messages) => {
   if (card.effect === 'block') next = gainBlock(next, card.value);
   if (card.effect === 'strength' || card.effect === 'dexterity') {
     next = { ...next, [card.effect]: (next[card.effect] ?? 0) + card.effectValue };
-    messages.push(`玩家獲得 ${card.effectValue} 點${card.effect === 'strength' ? '力量' : '敏捷'}`);
+    const isStrength = card.effect === 'strength';
+    messages.push(tr(
+      `玩家獲得 ${card.effectValue} 點${isStrength ? '力量' : '敏捷'}`,
+      `Player gains ${card.effectValue} ${isStrength ? 'Strength' : 'Dexterity'}`
+    ));
   }
   if (card.secondaryEffect === 'blockNextTurn') {
     next = { ...next, blockNextTurn: (next.blockNextTurn ?? 0) + blockAmount(card.secondaryValue, player) };
@@ -42,7 +52,7 @@ const applySelf = (player, card, messages) => {
 };
 
 export const applyCard = (player, enemy, card) => {
-  const messages = [`玩家使用了 ${card.name}`];
+  const messages = [tr(`玩家使用了 ${card.name}`, `Player played ${cardName(card)}`)];
   let combat;
   if (card.type === 'attack') {
     const attacked = applyAttack(player, enemy, card, messages);
@@ -67,6 +77,6 @@ export const triggerPoison = (enemy) => {
       currentHealth: Math.max(0, enemy.currentHealth - enemy.poison),
       poison: enemy.poison - 1
     },
-    messages: [`${enemy.name} 受到 ${enemy.poison} 點中毒傷害`]
+    messages: [tr(`${enemy.name} 受到 ${enemy.poison} 點中毒傷害`, `${enemyName(enemy)} takes ${enemy.poison} poison damage`)]
   };
 };
