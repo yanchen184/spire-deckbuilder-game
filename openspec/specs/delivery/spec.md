@@ -57,6 +57,6 @@
 | DELIVERY-2 | 讀設定檔 | ✅ 設定相符 |
 | DELIVERY-3 | PR 上的 GitHub Actions 執行結果 | 見 PR checks |
 | DELIVERY-4 | `server/test/api.test.js`「非 /api/ 路徑回前端靜態檔」「/api/ 路徑走驗票」 | ✅ 通過 |
-| DELIVERY-6 | `server/test/range.test.js`；2026-12-08 正式環境 `curl -H "Range: bytes=0-1" https://spire.yanchen.app/media/spire-promo.mp4` 回 206、`Content-Range: bytes 0-1/2638538` | ✅ 通過 |
+| DELIVERY-6 | `server/test/range.test.js`；2026-12-21 正式環境 `curl -H "Range: bytes=0-1" https://spire.yanchen.app/media/spire-demo-1440.mp4` 回 206、`Content-Range: bytes 0-1/1615355` | ✅ 通過 |
 | DELIVERY-5 | 2026-12-07 正式環境：`curl https://spire.yanchen.app/` 回 200；`tests/lobby/prod-verify.mjs` 桌機與手機打完一局 | ✅ 通過 |
 | 限制 | repo 沒有 `CLOUDFLARE_API_TOKEN` secret 時，GitHub Actions 只建置不部署，要在本機 `npm run deploy` | — |
