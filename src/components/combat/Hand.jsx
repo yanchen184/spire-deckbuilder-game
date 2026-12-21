@@ -1,10 +1,11 @@
 import React from 'react';
 import Card from './Card';
 import './Hand.css';
+import { tr } from '../../i18n';
 
 const Hand = ({ cards, onCardPlay, energy }) => {
   if (!cards || cards.length === 0) {
-    return <div className="empty-hand">沒有手牌</div>;
+    return <div className="empty-hand">{tr('沒有手牌', 'No cards in hand')}</div>;
   }
 
   return (

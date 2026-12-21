@@ -7,9 +7,10 @@ import VictoryScreen from './components/screens/VictoryScreen';
 import RestScreen from './components/screens/RestScreen';
 import ClearedScreen from './components/screens/ClearedScreen';
 import { GAME_STATE } from './game/reducer';
+import { tr } from './i18n';
 import './App.css';
 
-function App({ toolbar = null, hideGame = false }) {
+function App({ toolbar = null, hideGame = false, showSourceLink = true }) {
   const { gameState } = useGameContext();
 
   // 根據不同的遊戲狀態渲染不同的畫面
@@ -28,7 +29,7 @@ function App({ toolbar = null, hideGame = false }) {
       case GAME_STATE.CLEARED:
         return <ClearedScreen />;
       default:
-        return <div className="loading">載入中…</div>;
+        return <div className="loading">{tr('載入中…', 'Loading…')}</div>;
     }
   };
 
@@ -46,7 +47,10 @@ function App({ toolbar = null, hideGame = false }) {
       </main>
       
       <footer className="app-footer">
-        <p>&copy; 2026 | 燼光長階 Emberstair | <a href="https://github.com/yanchen184/spire-deckbuilder-game" target="_blank" rel="noopener noreferrer">GitHub</a></p>
+        <p>
+          &copy; 2026 | 燼光長階 Emberstair
+          {showSourceLink && <> | <a href="https://github.com/yanchen184/spire-deckbuilder-game" target="_blank" rel="noopener noreferrer">GitHub</a></>}
+        </p>
       </footer>
     </div>
   );

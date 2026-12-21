@@ -1,5 +1,6 @@
 import React from 'react';
 import './EndTurnButton.css';
+import { tr } from '../../i18n';
 
 const EndTurnButton = ({ onClick, disabled }) => {
   return (
@@ -8,7 +9,7 @@ const EndTurnButton = ({ onClick, disabled }) => {
       onClick={onClick}
       disabled={disabled}
     >
-      結束回合
+      {tr('結束回合', 'End Turn')}
     </button>
   );
 };

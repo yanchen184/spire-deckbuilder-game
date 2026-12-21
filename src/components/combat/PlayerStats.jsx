@@ -2,6 +2,8 @@ import React from 'react';
 import HealthBar from './HealthBar';
 import { ORBS } from '../../game/orbs';
 import { relicOf } from '../../game/relics';
+import { tr } from '../../i18n';
+import { charName, orbName, relicDesc, relicName } from '../../i18n/text';
 import './PlayerStats.css';
 
 // 最右側是下一顆被引爆的雷珠（orbs[0]）。
@@ -9,9 +11,12 @@ const OrbSlots = ({ orbs, slots }) => {
   const empty = Array.from({ length: Math.max(slots - orbs.length, 0) }, () => null);
   const ordered = [...empty, ...[...orbs].reverse()];
   return (
-    <div className="orb-slots" aria-label={`雷珠 ${orbs.length}/${slots}`}>
+    <div className="orb-slots" aria-label={`${tr('雷珠', 'Orbs')} ${orbs.length}/${slots}`}>
       {ordered.map((type, index) => (type ? (
-        <div key={index} className={`orb ${type}`} title={`${ORBS[type].name}珠：被動 ${ORBS[type].passive}、引爆 ${ORBS[type].evoke}`}>
+        <div key={index} className={`orb ${type}`} title={tr(
+          `${ORBS[type].name}珠：被動 ${ORBS[type].passive}、引爆 ${ORBS[type].evoke}`,
+          `${orbName(type, ORBS[type])} orb: passive ${ORBS[type].passive}, evoke ${ORBS[type].evoke}`
+        )}>
           {ORBS[type].icon}
         </div>
       ) : (
@@ -22,11 +27,11 @@ const OrbSlots = ({ orbs, slots }) => {
 };
 
 const STATUSES = [
-  { key: 'strength', icon: '💪', label: '力量', unit: '' },
-  { key: 'dexterity', icon: '🤸', label: '敏捷', unit: '' },
-  { key: 'blockNextTurn', icon: '⏳', label: '下回合格擋', unit: '' },
-  { key: 'vulnerable', icon: '💔', label: '易傷', unit: ' 回合' },
-  { key: 'weak', icon: '🥀', label: '虛弱', unit: ' 回合' }
+  { key: 'strength', icon: '💪', label: ['力量', 'Strength'], unit: ['', ''] },
+  { key: 'dexterity', icon: '🤸', label: ['敏捷', 'Dexterity'], unit: ['', ''] },
+  { key: 'blockNextTurn', icon: '⏳', label: ['下回合格擋', 'Next-turn Block'], unit: ['', ''] },
+  { key: 'vulnerable', icon: '💔', label: ['易傷', 'Vulnerable'], unit: [' 回合', ' turns'] },
+  { key: 'weak', icon: '🥀', label: ['虛弱', 'Weak'], unit: [' 回合', ' turns'] }
 ];
 
 const PlayerStats = ({ player }) => {
@@ -46,12 +51,12 @@ const PlayerStats = ({ player }) => {
                 player.id === 'silent' ? '#2ecc71' : '#3498db'
             }}
           >
-            {player.name.substring(0, 1)}
+            {charName(player).substring(0, 1)}
           </div>
         </div>
         
         <div className="player-details">
-          <h3 className="player-name">{player.name}</h3>
+          <h3 className="player-name">{charName(player)}</h3>
           <HealthBar 
             currentHealth={player.currentHealth} 
             maxHealth={player.maxHealth} 
@@ -62,24 +67,24 @@ const PlayerStats = ({ player }) => {
       
       <div className="player-status-effects">
         {player.block > 0 && (
-          <div className="status-effect block" title={`格擋 ${player.block}`}>
+          <div className="status-effect block" title={`${tr('格擋', 'Block')} ${player.block}`}>
             <div className="effect-icon">🛡️</div>
             <span className="effect-value">{player.block}</span>
           </div>
         )}
         {STATUSES.filter(({ key }) => (player[key] ?? 0) !== 0).map(({ key, icon, label, unit }) => (
-          <div key={key} className={`status-effect ${key}`} title={`${label} ${player[key]}${unit}`}>
+          <div key={key} className={`status-effect ${key}`} title={`${tr(...label)} ${player[key]}${tr(...unit)}`}>
             <div className="effect-icon">{icon}</div>
-            <span className="effect-label">{label}</span>
+            <span className="effect-label">{tr(...label)}</span>
             <span className="effect-value">{player[key]}</span>
           </div>
         ))}
       </div>
 
       {relic && (
-        <div className="player-relic" title={relic.description}>
-          <span className="relic-name">{relic.name}</span>
-          <span className="relic-description">{relic.description}</span>
+        <div className="player-relic" title={relicDesc(relic)}>
+          <span className="relic-name">{relicName(relic)}</span>
+          <span className="relic-description">{relicDesc(relic)}</span>
         </div>
       )}
 

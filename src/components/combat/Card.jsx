@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import { CARD_RARITY, CARD_TYPE } from '../../data/cards';
+import { cardDesc, cardName, cardRarityLabel, cardTypeLabel } from '../../i18n/text';
 import './Card.css';
 
 export const DOUBLE_CLICK_MS = 300;
@@ -68,16 +69,16 @@ const Card = ({ card, onClick, disabled }) => {
       }}
     >
       <div className="card-header">
-        <h3 className="card-name">{card.name}</h3>
+        <h3 className="card-name">{cardName(card)}</h3>
         {renderEnergyCost()}
       </div>
       
       <div className="card-body">
         <div className="card-type">
-          {CARD_TYPE[card.type]} • {CARD_RARITY[card.rarity]}
+          {cardTypeLabel(card.type, CARD_TYPE[card.type])} • {cardRarityLabel(card.rarity, CARD_RARITY[card.rarity])}
         </div>
         <div className="card-description">
-          {card.description}
+          {cardDesc(card)}
         </div>
       </div>
     </div>

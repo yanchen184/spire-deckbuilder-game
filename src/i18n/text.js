@@ -97,6 +97,11 @@ export const moveName = (enemy, move) => {
 
 export const orbName = (type, orb) => (en() && EN.orbs[type] ? EN.orbs[type] : orb?.name);
 
+const CARD_TYPE_EN = { attack: 'Attack', skill: 'Skill', power: 'Power', status: 'Status' };
+const CARD_RARITY_EN = { basic: 'Basic', common: 'Common', uncommon: 'Uncommon', rare: 'Rare', special: 'Special' };
+export const cardTypeLabel = (type, zhLabel) => (en() ? CARD_TYPE_EN[type] ?? type : zhLabel);
+export const cardRarityLabel = (rarity, zhLabel) => (en() ? CARD_RARITY_EN[rarity] ?? rarity : zhLabel);
+
 /** 測試用：列出所有英文條目的 id，確認每筆資料都有翻譯。 */
 export const EN_IDS = {
   cards: Object.keys(EN.cards),
