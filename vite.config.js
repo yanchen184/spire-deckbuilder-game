@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { execSync } from 'node:child_process';
 
 const CRAZYGAMES_SDK = 'https://sdk.crazygames.com/crazygames-sdk-v3.js';
 
@@ -19,10 +20,19 @@ const crazyGamesHtml = () => ({
   },
 });
 
+/** 網站版輸出 version.txt，內容是建置時的 git commit。 */
+const versionTxt = () => ({
+  name: 'spire-version-txt',
+  generateBundle() {
+    const commit = execSync('git rev-parse HEAD', { encoding: 'utf8' }).trim();
+    this.emitFile({ type: 'asset', fileName: 'version.txt', source: `${commit}\n` });
+  },
+});
+
 export default defineConfig(({ mode }) => {
   const crazy = mode === 'crazygames';
   return {
-    plugins: crazy ? [react(), crazyGamesHtml()] : [react()],
+    plugins: crazy ? [react(), crazyGamesHtml()] : [react(), versionTxt()],
     publicDir: crazy ? false : 'public',
     build: {
       outDir: crazy ? 'dist-crazygames' : 'build',
