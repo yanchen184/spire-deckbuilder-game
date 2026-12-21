@@ -4,14 +4,14 @@ import { ORBS } from '../../game/orbs';
 import { relicOf } from '../../game/relics';
 import './PlayerStats.css';
 
-// 最右側是下一顆被釋放的充能球（orbs[0]）。
+// 最右側是下一顆被引爆的雷珠（orbs[0]）。
 const OrbSlots = ({ orbs, slots }) => {
   const empty = Array.from({ length: Math.max(slots - orbs.length, 0) }, () => null);
   const ordered = [...empty, ...[...orbs].reverse()];
   return (
-    <div className="orb-slots" aria-label={`充能球 ${orbs.length}/${slots}`}>
+    <div className="orb-slots" aria-label={`雷珠 ${orbs.length}/${slots}`}>
       {ordered.map((type, index) => (type ? (
-        <div key={index} className={`orb ${type}`} title={`${ORBS[type].name}球：被動 ${ORBS[type].passive}、釋放 ${ORBS[type].evoke}`}>
+        <div key={index} className={`orb ${type}`} title={`${ORBS[type].name}珠：被動 ${ORBS[type].passive}、引爆 ${ORBS[type].evoke}`}>
           {ORBS[type].icon}
         </div>
       ) : (

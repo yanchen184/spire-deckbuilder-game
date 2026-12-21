@@ -112,7 +112,7 @@ try {
     await expect(page.getByText('同步中…')).toHaveCount(0, { timeout: 15000 });
     ev.steps.restartedPreviousRun = true;
   }
-  let r = await fromUi(page, () => page.getByText('鐵甲戰士').click());
+  let r = await fromUi(page, () => page.getByText('爐心騎士').click());
   if (r.status !== 200) throw new Error('選角失敗');
   r = await fromUi(page, () => page.getByText('開始冒險').click());
   await expect(page.getByText('當前回合:')).toBeVisible();

@@ -14,9 +14,9 @@ const start = (character = 'ironclad', seed = 1) => reduce(
 
 /** 沒有特殊被動的對手，讓數值測試不受蜷縮、沉睡、形態切換影響。 */
 const PLAIN_ENEMY = {
-  id: 'jaw_worm', name: '顎蟲', difficulty: 'easy', maxHealth: 40, currentHealth: 40, block: 0,
+  id: 'jaw_worm', name: '碎石蠕蟲', difficulty: 'easy', maxHealth: 40, currentHealth: 40, block: 0,
   strength: 0, vulnerable: 0, weak: 0, poison: 0, moveHistory: ['chomp'],
-  intent: { id: 'chomp', name: '啃咬', damage: 11 }
+  intent: { id: 'chomp', name: '碾咬', damage: 11 }
 };
 
 const combat = (character = 'ironclad', enemy = {}, seed = 1) => {
@@ -106,7 +106,7 @@ describe('回合流程', () => {
   test('擊殺敵人時進入勝利並記錄', () => {
     const won = playOnly(combat('ironclad', { currentHealth: 5 }), card('strike'));
     expect(won.gameState).toBe(GAME_STATE.VICTORY);
-    expect(won.combatLog.map((e) => e.message)).toContain('戰鬥勝利！擊敗了 顎蟲');
+    expect(won.combatLog.map((e) => e.message)).toContain('戰鬥勝利！擊敗了 碎石蠕蟲');
   });
 
   test('玩家血量歸零後進入失敗，之後的 START_PLAYER_TURN 被忽略', () => {
@@ -138,7 +138,7 @@ describe('敵人意圖結算', () => {
   test('力量增益累加，之後攻擊傷害隨之提高', () => {
     const buffed = enemyTurn(combat('ironclad', { strength: 2 }), { id: 'buff', name: '增益', strength: 2 });
     expect(buffed.currentEnemy.strength).toBe(4);
-    expect(buffed.combatLog[0].message).toBe('顎蟲 獲得 2 點力量');
+    expect(buffed.combatLog[0].message).toBe('碎石蠕蟲 獲得 2 點力量');
 
     const hit = reduce(buffed, act(ACTION_TYPES.START_PLAYER_TURN));
     const after = enemyTurn(hit, { id: 'hit', name: '打', damage: 8 });
@@ -150,7 +150,7 @@ describe('敵人意圖結算', () => {
     const guarded = { ...state, player: { ...state.player, block: 12 } };
     const after = enemyTurn(guarded, { id: 'whirlwind', name: '旋風', damage: 5, hits: 4 });
     expect(after.player.currentHealth).toBe(state.player.currentHealth - 8);
-    expect(after.combatLog.map((e) => e.message)).toContain('顎蟲 使用旋風，造成 5×4 點傷害（12 點被格擋）');
+    expect(after.combatLog.map((e) => e.message)).toContain('碎石蠕蟲 使用旋風，造成 5×4 點傷害（12 點被格擋）');
   });
 
   test('敵人這回合施加的虛弱不會在同一回合結束時減少（原作 justApplied）', () => {
@@ -160,8 +160,8 @@ describe('敵人意圖結算', () => {
     expect(next.player.weak).toBe(0);
   });
 
-  test('腐蝕吐息把一張黏液塞進棄牌堆；黏液打出後消耗', () => {
-    const spat = enemyTurn(combat(), { id: 'spit', name: '腐蝕吐息', damage: 7, slimed: 1 });
+  test('焦油噴濺把一張焦油塞進棄牌堆；焦油打出後消耗', () => {
+    const spat = enemyTurn(combat(), { id: 'spit', name: '焦油噴濺', damage: 7, slimed: 1 });
     const slimed = spat.discardPile.filter((c) => c.id === 'slimed');
     expect(slimed).toHaveLength(1);
     const ready = reduce(spat, act(ACTION_TYPES.START_PLAYER_TURN));
@@ -177,53 +177,53 @@ describe('敵人意圖結算', () => {
 });
 
 describe('敵人被動', () => {
-  test('地精大塊頭激怒：玩家每用一張技能，它獲得 2 點力量', () => {
+  test('暴躁監工激怒：玩家每用一張技能，它獲得 2 點力量', () => {
     const state = combat('ironclad', { id: 'gremlin_nob', enrage: 2 });
     expect(playOnly(state, card('defend')).currentEnemy.strength).toBe(2);
     expect(playOnly(state, card('strike')).currentEnemy.strength).toBe(0);
   });
 
-  test('守護者尖刺：玩家每用一張攻擊受到 3 點傷害（可被格擋）', () => {
+  test('青銅門衛尖刺：玩家每用一張攻擊受到 3 點傷害（可被格擋）', () => {
     const state = combat('ironclad', { id: 'guardian', mode: 'defensive', sharpHide: 3, damageTaken: 0, modeShiftThreshold: 40 });
     expect(playOnly(state, card('strike')).player.currentHealth).toBe(state.player.currentHealth - 3);
     const guarded = { ...state, player: { ...state.player, block: 5 } };
     expect(playOnly(guarded, card('strike')).player).toMatchObject({ currentHealth: state.player.currentHealth, block: 2 });
   });
 
-  test('守護者累積 30 傷害切換防禦形態，獲得 20 格擋，下一招是閉合', () => {
-    const state = combat('ironclad', { id: 'guardian', name: '守護者', maxHealth: 240, currentHealth: 240, mode: 'offensive', damageTaken: 25, modeShiftThreshold: 30, sharpHide: 0 });
+  test('青銅門衛累積 30 傷害切換防禦形態，獲得 20 格擋，下一招是闔殼', () => {
+    const state = combat('ironclad', { id: 'guardian', name: '青銅門衛', maxHealth: 240, currentHealth: 240, mode: 'offensive', damageTaken: 25, modeShiftThreshold: 30, sharpHide: 0 });
     const hit = playOnly(state, card('strike'));
     expect(hit.currentEnemy).toMatchObject({ mode: 'defensive', block: 20, modeShiftThreshold: 40 });
     expect(hit.currentEnemy.intent.id).toBe('close_up');
   });
 
-  test('紅蝨蟲第一次被攻擊時蜷縮獲得格擋，只觸發一次', () => {
-    const state = combat('ironclad', { id: 'louse', name: '紅蝨蟲', curlUp: 5, biteDamage: 6 });
+  test('捲殼甲蟲第一次被攻擊時蜷縮獲得格擋，只觸發一次', () => {
+    const state = combat('ironclad', { id: 'louse', name: '捲殼甲蟲', curlUp: 5, biteDamage: 6 });
     const curled = playOnly(state, card('strike'));
     expect(curled.currentEnemy).toMatchObject({ block: 5, curlUp: 0, currentHealth: 34 });
   });
 
-  test('樂加維林被打到就醒來並暈眩一回合', () => {
-    const state = combat('ironclad', { id: 'lagavulin', name: '樂加維林', asleep: true, idleTurns: 0, metallicize: 8, intent: { id: 'sleep', name: '沉睡' } });
+  test('沉眠石像被打到就醒來並暈眩一回合', () => {
+    const state = combat('ironclad', { id: 'lagavulin', name: '沉眠石像', asleep: true, idleTurns: 0, metallicize: 8, intent: { id: 'sleep', name: '沉睡' } });
     const hit = playOnly(state, card('strike'));
     expect(hit.currentEnemy).toMatchObject({ asleep: false, metallicize: 0 });
     expect(hit.currentEnemy.intent.id).toBe('stun');
   });
 });
 
-describe('充能球與遺物', () => {
-  test('故障機器人有 3 個充能球槽，破裂核心讓開局就有 1 顆閃電球；鐵甲戰士沒有槽', () => {
+describe('雷珠與遺物', () => {
+  test('發條占星師有 3 個雷珠槽，裂紋星盤讓開局就有 1 顆雷珠；爐心騎士沒有槽', () => {
     expect(start('defect').player).toMatchObject({ orbSlots: 3, orbs: ['lightning'] });
     expect(start('ironclad').player).toMatchObject({ orbSlots: 0, orbs: [] });
   });
 
-  test('蛇之戒指讓沉默獵手第一回合抽 7 張，之後回合抽 5 張', () => {
+  test('霧行斗篷讓霧刃旅人第一回合抽 7 張，之後回合抽 5 張', () => {
     const state = start('silent');
     expect(state.hand).toHaveLength(7);
     expect(reduce(state, ...END_ROUND).hand).toHaveLength(5);
   });
 
-  test('燃燒之血在勝利時回復 6 點生命，不超過上限', () => {
+  test('餘燼爐心在勝利時回復 6 點生命，不超過上限', () => {
     const state = combat('ironclad', { currentHealth: 1 });
     const hurt = { ...state, player: { ...state.player, currentHealth: 50 } };
     expect(playOnly(hurt, card('strike')).player.currentHealth).toBe(56);
@@ -231,7 +231,7 @@ describe('充能球與遺物', () => {
     expect(playOnly(almost, card('strike')).player.currentHealth).toBe(80);
   });
 
-  test('閃電球被動在 END_TURN 擊殺敵人時進入勝利，之後的 ENEMY_ACTION 被忽略', () => {
+  test('雷珠被動在 END_TURN 擊殺敵人時進入勝利，之後的 ENEMY_ACTION 被忽略', () => {
     const state = combat('defect', { currentHealth: 2 });
     const won = gameReducer({ ...state, player: { ...state.player, orbs: ['lightning'] } }, act(ACTION_TYPES.END_TURN));
     expect(won.gameState).toBe(GAME_STATE.VICTORY);
@@ -239,7 +239,7 @@ describe('充能球與遺物', () => {
     expect(gameReducer(won, act(ACTION_TYPES.ENEMY_ACTION))).toBe(won);
   });
 
-  test('球形閃電造成 7 點傷害並充能閃電球', () => {
+  test('雷珠彈造成 7 點傷害並凝聚雷珠', () => {
     const next = playOnly(combat('defect'), card('ballLightning'));
     expect(next.currentEnemy.currentHealth).toBe(33);
     expect(next.player.orbs).toEqual(['lightning']);
@@ -277,7 +277,7 @@ describe('卡牌效果（數值對照原作）', () => {
     expect(playOnly(combat(character), card(id)).player.block).toBe(block);
   });
 
-  test('雙重打擊每段各自套用易傷並被格擋吸收', () => {
+  test('雙刃連擊每段各自套用易傷並被格擋吸收', () => {
     const next = playOnly(combat('ironclad', { vulnerable: 1, block: 4 }), card('twinstrike'));
     expect(next.currentEnemy).toMatchObject({ block: 0, currentHealth: 40 - (7 + 7 - 4) });
   });
@@ -302,7 +302,7 @@ describe('卡牌效果（數值對照原作）', () => {
     expect(playOnly(powered, card('strike')).currentEnemy.currentHealth).toBe(32);
   });
 
-  test('步法給 2 點敏捷，之後防禦多 2 點格擋', () => {
+  test('輕身術給 2 點敏捷，之後架盾多 2 點格擋', () => {
     const footed = playOnly(combat('silent'), card('footwork'));
     expect(footed.player.dexterity).toBe(2);
     expect(playOnly(footed, card('defend')).player.block).toBe(7);
@@ -329,7 +329,7 @@ describe('卡牌效果（數值對照原作）', () => {
   });
 });
 
-describe('獎勵、樓層與營火', () => {
+describe('獎勵、樓層與歇腳處', () => {
   const victory = (character = 'ironclad', seed = 1) => playOnly(combat(character, { currentHealth: 1 }, seed), card('strike'));
 
   test.each(['ironclad', 'silent', 'defect'])('%s 普通戰勝利得 10–20 金幣，3 張不重複的本角色非基本牌', (character) => {
@@ -356,7 +356,7 @@ describe('獎勵、樓層與營火', () => {
     expect(gameReducer(fighting, act(ACTION_TYPES.CONTINUE_ADVENTURE))).toBe(fighting);
   });
 
-  test('繼續冒險：樓層 +1、保留生命值與金幣，重設格擋、力量、狀態與充能球，牌組全部洗回抽牌堆', () => {
+  test('繼續冒險：樓層 +1、保留生命值與金幣，重設格擋、力量、狀態與雷珠，牌組全部洗回抽牌堆', () => {
     const won = victory('ironclad');
     const hurt = { ...won, player: { ...won.player, currentHealth: 40, block: 7, strength: 2, dexterity: 1, weak: 1, vulnerable: 1, blockNextTurn: 3 } };
     const next = gameReducer(hurt, act(ACTION_TYPES.CONTINUE_ADVENTURE));
@@ -367,7 +367,7 @@ describe('獎勵、樓層與營火', () => {
     expect(next.discardPile).toHaveLength(0);
   });
 
-  test('樓層表：第 5 層精英、第 7 與 10 層營火、第 11 層首領', () => {
+  test('樓層表：第 5 層精英、第 7 與 10 層歇腳處、第 11 層首領', () => {
     expect(FLOOR_PLAN).toHaveLength(11);
     expect(FLOOR_PLAN[4]).toBe('elite');
     expect(FLOOR_PLAN[6]).toBe('rest');
@@ -377,7 +377,7 @@ describe('獎勵、樓層與營火', () => {
     expect(gameReducer(atFour, act(ACTION_TYPES.CONTINUE_ADVENTURE)).currentEnemy.difficulty).toBe('elite');
   });
 
-  test('營火回復最大生命 30%（不超過上限）並進入下一層；只在營火畫面有效', () => {
+  test('歇腳處回復最大生命 30%（不超過上限）並進入下一層；只在歇腳處畫面有效', () => {
     const won = { ...victory(), floor: 6 };
     const camp = gameReducer({ ...won, player: { ...won.player, currentHealth: 30 } }, act(ACTION_TYPES.CONTINUE_ADVENTURE));
     expect(camp).toMatchObject({ gameState: GAME_STATE.REST, floor: 7, currentEnemy: null });
@@ -389,7 +389,7 @@ describe('獎勵、樓層與營火', () => {
     expect(full.player.currentHealth).toBe(80);
   });
 
-  test('第 10 層營火後是首領；擊敗首領進入通關，沒有選卡，之後不能繼續', () => {
+  test('第 10 層歇腳處後是首領；擊敗首領進入通關，沒有選卡，之後不能繼續', () => {
     const won = { ...victory(), floor: 9 };
     const camp = gameReducer(won, act(ACTION_TYPES.CONTINUE_ADVENTURE));
     const boss = gameReducer(camp, act(ACTION_TYPES.REST));

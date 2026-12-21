@@ -4,7 +4,7 @@ import App from '../App';
 import { GameContext, GameProvider, useGameContext } from '../contexts/GameContext';
 import { ACTION_TYPES, GAME_STATE, gameReducer, initialState, pileCounts } from '../game/reducer';
 
-const CHARACTER_ID = { 鐵甲戰士: 'ironclad', 沉默獵手: 'silent', 故障機器人: 'defect' };
+const CHARACTER_ID = { 爐心騎士: 'ironclad', 霧刃旅人: 'silent', 發條占星師: 'defect' };
 
 /** 用 reducer 模擬開局，找出第一個符合條件的種子，讓 UI 測試能指定敵人與起手牌。 */
 const opening = (characterId, seed) => [
@@ -70,9 +70,9 @@ afterEach(() => {
 
 describe('戰鬥', () => {
   test.each([
-    ['鐵甲戰士', 80, 5, '燃燒之血'],
-    ['沉默獵手', 70, 7, '蛇之戒指'],
-    ['故障機器人', 75, 5, '破裂核心']
+    ['爐心騎士', 80, 5, '餘燼爐心'],
+    ['霧刃旅人', 70, 7, '霧行斗篷'],
+    ['發條占星師', 75, 5, '裂紋星盤']
   ])('COMBAT-1 %s 以 %i 血、3 能量、%i 張手牌開局，並顯示遺物', (name, hp, handSize, relic) => {
     start(name);
     expect(health('player')).toBe(hp);
@@ -83,10 +83,10 @@ describe('戰鬥', () => {
     expect(pile('discard')).toContain('0');
   });
 
-  test('COMBAT-2 打擊扣 1 能量、造成 6 點傷害、離開手牌並進棄牌堆', () => {
-    start('鐵甲戰士', (s) => vs('jaw_worm')(s) && count(s, 'strike') >= 1);
+  test('COMBAT-2 斬擊扣 1 能量、造成 6 點傷害、離開手牌並進棄牌堆', () => {
+    start('爐心騎士', (s) => vs('jaw_worm')(s) && count(s, 'strike') >= 1);
     const hp = health('enemy');
-    play('打擊');
+    play('斬擊');
     expect(health('enemy')).toBe(hp - 6);
     expect(energy()).toBe('2 / 3 能量');
     expect(cards()).toHaveLength(4);
@@ -94,34 +94,34 @@ describe('戰鬥', () => {
   });
 
   test('COMBAT-3 能量不足時不能出牌', () => {
-    start('鐵甲戰士', (s) => vs('jaw_worm')(s) && count(s, 'strike') >= 4);
+    start('爐心騎士', (s) => vs('jaw_worm')(s) && count(s, 'strike') >= 4);
     const hp = health('enemy');
-    play('打擊'); play('打擊'); play('打擊'); play('打擊');
+    play('斬擊'); play('斬擊'); play('斬擊'); play('斬擊');
     expect(health('enemy')).toBe(hp - 18);
     expect(cards()).toHaveLength(2);
     expect(energy()).toBe('0 / 3 能量');
   });
 
   test('COMBAT-4 意圖顯示招式名與傷害；格擋先吸收敵人攻擊，下回合開始清除', () => {
-    start('鐵甲戰士', (s) => vs('jaw_worm', 'chomp')(s) && count(s, 'defend') >= 1);
-    expect(document.querySelector('.enemy-intent .intent-name').textContent).toBe('啃咬');
+    start('爐心騎士', (s) => vs('jaw_worm', 'chomp')(s) && count(s, 'defend') >= 1);
+    expect(document.querySelector('.enemy-intent .intent-name').textContent).toBe('碾咬');
     expect(intentText()).toBe('⚔️ 11');
-    play('防禦');
+    play('架盾');
     expect(status('player', 'block')).toBe(5);
     endTurn();
     expect(health('player')).toBe(80 - 6);
     expect(status('player', 'block')).toBe(0);
   });
 
-  test('COMBAT-5 非攻擊意圖顯示類型：邪教徒第一回合唸咒（強化）', () => {
-    start('鐵甲戰士', vs('cultist'));
+  test('COMBAT-5 非攻擊意圖顯示類型：灰燼祭司第一回合唸咒（強化）', () => {
+    start('爐心騎士', vs('cultist'));
     expect(document.querySelector('.enemy-intent').classList).toContain('buff');
     expect(intentText()).toBe('💪 強化');
   });
 
   test('COMBAT-6 結束回合後敵人行動，玩家補滿能量並抽 5 張', () => {
-    start('鐵甲戰士', (s) => vs('jaw_worm')(s) && count(s, 'strike') >= 1);
-    play('打擊');
+    start('爐心騎士', (s) => vs('jaw_worm')(s) && count(s, 'strike') >= 1);
+    play('斬擊');
     click('結束回合');
     expect(turn()).toBe('敵人');
     expect(screen.getByText('結束回合')).toBeDisabled();
@@ -134,49 +134,49 @@ describe('戰鬥', () => {
   });
 
   test('COMBAT-7 抽牌堆用完後重用棄牌堆', () => {
-    start('鐵甲戰士', vs('jaw_worm'));
+    start('爐心騎士', vs('jaw_worm'));
     endTurn();
     endTurn();
     expect(cards()).toHaveLength(5);
     expect(Number(pile('draw').match(/\d+/)[0]) + Number(pile('discard').match(/\d+/)[0])).toBe(5);
   });
 
-  test('COMBAT-8 重擊造成 8 點傷害並給予 2 層易傷，易傷期間攻擊 ×1.5、敵人回合結束時遞減', () => {
-    start('鐵甲戰士', (s) => vs('jaw_worm')(s) && count(s, 'bash') === 1 && count(s, 'strike') >= 1);
+  test('COMBAT-8 震盪錘造成 8 點傷害並給予 2 層易傷，易傷期間攻擊 ×1.5、敵人回合結束時遞減', () => {
+    start('爐心騎士', (s) => vs('jaw_worm')(s) && count(s, 'bash') === 1 && count(s, 'strike') >= 1);
     const hp = health('enemy');
-    play('重擊');
+    play('震盪錘');
     expect(health('enemy')).toBe(hp - 8);
     expect(status('enemy', 'vulnerable')).toBe(2);
-    play('打擊');
+    play('斬擊');
     expect(health('enemy')).toBe(hp - 8 - 9);
     endTurn();
     expect(status('enemy', 'vulnerable')).toBe(1);
   });
 
-  test('COMBAT-9 制敵給予 1 層虛弱，敵人攻擊 ×0.75 且意圖顯示調整後數值', () => {
-    start('沉默獵手', (s) => vs('jaw_worm', 'chomp')(s) && count(s, 'neutralize') === 1);
+  test('COMBAT-9 霧針給予 1 層虛弱，敵人攻擊 ×0.75 且意圖顯示調整後數值', () => {
+    start('霧刃旅人', (s) => vs('jaw_worm', 'chomp')(s) && count(s, 'neutralize') === 1);
     expect(intentText()).toBe('⚔️ 11');
-    play('制敵');
+    play('霧針');
     expect(status('enemy', 'weak')).toBe(1);
     expect(intentText()).toBe('⚔️ 8');
     endTurn();
     expect(health('player')).toBe(70 - 8);
   });
 
-  test('COMBAT-12 破裂核心開局充能 1 顆閃電球；電擊再充能，二重施法釋放最早那顆 2 次各 7 點', () => {
-    start('故障機器人', (s) => vs('jaw_worm')(s) && count(s, 'zap') >= 1 && count(s, 'dualcast') === 1);
+  test('COMBAT-12 裂紋星盤開局凝聚 1 顆雷珠；引雷再凝聚，雙重共鳴引爆最早那顆 2 次各 7 點', () => {
+    start('發條占星師', (s) => vs('jaw_worm')(s) && count(s, 'zap') >= 1 && count(s, 'dualcast') === 1);
     expect(document.querySelectorAll('.player-stats .orb.lightning')).toHaveLength(1);
-    play('電擊');
+    play('引雷');
     expect(document.querySelectorAll('.player-stats .orb.lightning')).toHaveLength(2);
     const hp = health('enemy');
-    play('二重施法');
+    play('雙重共鳴');
     expect(energy()).toBe('1 / 3 能量');
     expect(health('enemy')).toBe(hp - 14);
     expect(document.querySelectorAll('.player-stats .orb.lightning')).toHaveLength(1);
   });
 
-  test('COMBAT-13 閃電球在玩家回合結束時造成 2 點傷害且留在槽位', () => {
-    start('故障機器人', vs('jaw_worm'));
+  test('COMBAT-13 雷珠在玩家回合結束時造成 2 點傷害且留在槽位', () => {
+    start('發條占星師', vs('jaw_worm'));
     const hp = health('enemy');
     click('結束回合');
     expect(health('enemy')).toBe(hp - 2);
@@ -185,7 +185,7 @@ describe('戰鬥', () => {
   });
 
   test('COMBAT-14 玩家狀態以徽章顯示：敵人施加的虛弱出現在玩家面板', () => {
-    start('鐵甲戰士', vs('acid_slime', 'lick'));
+    start('爐心騎士', vs('acid_slime', 'lick'));
     endTurn();
     expect(status('player', 'weak')).toBe(1);
   });
@@ -215,33 +215,33 @@ describe('流程', () => {
   });
 
   test('FLOW-2 可以打到勝利', () => {
-    start('鐵甲戰士', vs('jaw_worm'));
+    start('爐心騎士', vs('jaw_worm'));
     win();
-    expect(screen.getByText('你擊敗了 顎蟲！')).toBeInTheDocument();
+    expect(screen.getByText('你擊敗了 碎石蠕蟲！')).toBeInTheDocument();
   });
 
   test('FLOW-3 血量歸零時失敗，可以重新開始', () => {
-    start('鐵甲戰士', vs('jaw_worm'));
+    start('爐心騎士', vs('jaw_worm'));
     lose();
-    expect(screen.getByText('你被 顎蟲 擊敗了！')).toBeInTheDocument();
+    expect(screen.getByText('你被 碎石蠕蟲 擊敗了！')).toBeInTheDocument();
     click('重新開始');
     expect(screen.getByText('選擇你的角色')).toBeInTheDocument();
     expect(screen.getByText('開始冒險')).toBeDisabled();
   });
 
   test('FLOW-4 雙擊間隔小於 300ms 才出牌', () => {
-    start('鐵甲戰士', (s) => vs('jaw_worm')(s) && count(s, 'strike') >= 3);
+    start('爐心騎士', (s) => vs('jaw_worm')(s) && count(s, 'strike') >= 3);
     const hp = health('enemy');
-    play('打擊', 300);
+    play('斬擊', 300);
     expect(health('enemy')).toBe(hp);
-    play('打擊', 299);
+    play('斬擊', 299);
     expect(health('enemy')).toBe(hp - 6);
-    play('打擊', 0);
+    play('斬擊', 0);
     expect(health('enemy')).toBe(hp - 12);
   });
 
   test('FLOW-5 敵人行動後到玩家回合開始前，結束回合按鈕維持停用，下一輪剛好 5 張手牌', () => {
-    start('鐵甲戰士', vs('jaw_worm'));
+    start('爐心騎士', vs('jaw_worm'));
     click('結束回合');
     wait(1000);
     expect(turn()).toBe('敵人');
@@ -255,7 +255,7 @@ describe('流程', () => {
   });
 
   test('FLOW-5 同一次事件內連呼叫兩次結束回合，敵人只行動一次', () => {
-    start('鐵甲戰士', vs('jaw_worm', 'chomp'));
+    start('爐心騎士', vs('jaw_worm', 'chomp'));
     const { endTurn: end } = ctx;
     act(() => { end(); end(); });
     wait(1500);
@@ -266,12 +266,12 @@ describe('流程', () => {
 
   test('FLOW-6 失敗後立刻重新開始不會白屏，再開新局一切正常', () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
-    start('鐵甲戰士', vs('jaw_worm'));
+    start('爐心騎士', vs('jaw_worm'));
     lose();
     click('重新開始');
     wait(2000);
     expect(screen.getByText('選擇你的角色')).toBeInTheDocument();
-    click('沉默獵手');
+    click('霧刃旅人');
     click('開始冒險');
     wait(2000);
     expect(health('player')).toBe(70);
@@ -285,13 +285,13 @@ describe('流程', () => {
     [1, 2, 3, 4, 5, 6, 7, 8].forEach((seed) => {
       expect(opening('ironclad', seed).currentEnemy.difficulty).toBe('easy');
     });
-    start('鐵甲戰士');
+    start('爐心騎士');
     expect(screen.queryByText('BOSS')).not.toBeInTheDocument();
     expect(screen.queryByText('精英')).not.toBeInTheDocument();
   });
 
   test('FLOW-9 勝利發放金幣並可從本角色卡牌選 1 張加入牌組', () => {
-    start('鐵甲戰士', vs('jaw_worm'));
+    start('爐心騎士', vs('jaw_worm'));
     win();
     const { gold, reward } = ctx;
     expect(screen.getByText(`+${reward.gold} 金幣`)).toBeInTheDocument();
@@ -307,7 +307,7 @@ describe('流程', () => {
   });
 
   test('FLOW-10 繼續冒險進入第 2 層，保留生命值、金幣與牌組', () => {
-    start('鐵甲戰士', vs('jaw_worm'));
+    start('爐心騎士', vs('jaw_worm'));
     win();
     const { gold } = ctx;
     const hp = ctx.player.currentHealth;
@@ -320,7 +320,7 @@ describe('流程', () => {
   });
 
   test('FLOW-11 不選卡直接繼續冒險等於略過，牌組不變', () => {
-    start('沉默獵手', vs('jaw_worm'));
+    start('霧刃旅人', vs('jaw_worm'));
     win();
     const deckSize = ctx.deck.length;
     click('繼續冒險');
@@ -329,7 +329,7 @@ describe('流程', () => {
   });
 });
 
-describe('營火與通關畫面', () => {
+describe('歇腳處與通關畫面', () => {
   const renderWith = (state, actions) => {
     const value = { ...state, piles: pileCounts(state), ...actions, ACTION_TYPES, GAME_STATE };
     render(<GameContext.Provider value={value}><App /></GameContext.Provider>);
@@ -337,7 +337,7 @@ describe('營火與通關畫面', () => {
 
   const base = () => opening('ironclad', 1);
 
-  test('FLOW-12 營火顯示樓層與可回復量（最大生命 30%，不超過上限），按下呼叫休息', () => {
+  test('FLOW-12 歇腳處顯示樓層與可回復量（最大生命 30%，不超過上限），按下呼叫休息', () => {
     const rest = vi.fn();
     const s = base();
     renderWith({ ...s, gameState: GAME_STATE.REST, floor: 7, currentEnemy: null, player: { ...s.player, currentHealth: 40 } }, { rest });
@@ -361,10 +361,10 @@ describe('營火與通關畫面', () => {
       floor: 11,
       gold: 300,
       reward: { gold: 80, cardChoices: [] },
-      currentEnemy: { ...s.currentEnemy, name: '守護者', currentHealth: 0 }
+      currentEnemy: { ...s.currentEnemy, name: '青銅門衛', currentHealth: 0 }
     }, { restartGame });
     expect(screen.getByText('通關！')).toBeInTheDocument();
-    expect(screen.getByText(/你擊敗了 守護者/)).toBeInTheDocument();
+    expect(screen.getByText(/你擊敗了 青銅門衛/)).toBeInTheDocument();
     click('再玩一次');
     expect(restartGame).toHaveBeenCalledTimes(1);
   });

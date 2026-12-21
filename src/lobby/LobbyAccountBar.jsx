@@ -31,7 +31,7 @@ export default function LobbyAccountBar() {
 
       {status === 'unavailable' && (
         <div className="lobby-row">
-          <p className="lobby-note">大廳或殺戮尖塔伺服器暫時連不上。</p>
+          <p className="lobby-note">大廳或燼光長階伺服器暫時連不上。</p>
           <button type="button" className="lobby-secondary" data-testid="lobby-retry" onClick={retry}>
             重試
           </button>

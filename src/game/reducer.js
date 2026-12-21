@@ -31,7 +31,7 @@ export const ACTION_TYPES = {
   REST: 'REST'
 };
 
-/** 一局十一層：普通戰鬥為主，第 5 層精英、第 7 與 10 層營火、第 11 層首領。 */
+/** 一局十一層：普通戰鬥為主，第 5 層精英、第 7 與 10 層歇腳處、第 11 層首領。 */
 export const FLOOR_PLAN = ['easy', 'easy', 'easy', 'easy', 'elite', 'easy', 'rest', 'easy', 'easy', 'rest', 'boss'];
 export const REST_HEAL_RATIO = 0.3;
 
@@ -135,7 +135,7 @@ const selectCharacter = (state, characterId) => {
 
 const COMBAT_LABEL = { easy: '戰鬥', elite: '精英戰', boss: '首領戰' };
 
-// 每場戰鬥重設格擋、狀態、力量、敏捷與充能球；生命值沿用上一場。
+// 每場戰鬥重設格擋、狀態、力量、敏捷與雷珠；生命值沿用上一場。
 const startCombat = (state, floor, difficulty) => {
   const setup = withRng(state, (rng) => {
     const pool = enemiesByDifficulty(difficulty);
@@ -181,7 +181,7 @@ const startFloor = (state, floor) => {
     discardPile: [],
     exhaustPile: [],
     combatLog: []
-  }, [`第 ${floor} 層：營火`]);
+  }, [`第 ${floor} 層：歇腳處`]);
 };
 
 const startGame = (state, payload) => {
@@ -206,7 +206,7 @@ const finishCombat = (state, messages) => withRng(state, (rng) => {
     gold: state.gold + reward.gold,
     reward: cleared ? { ...reward, cardChoices: [] } : reward,
     isPlayerTurn: true
-  }, [...messages, `戰鬥勝利！擊敗了 ${enemy.name}`, ...relicMessage, ...(cleared ? ['你登上了塔頂！'] : [])]);
+  }, [...messages, `戰鬥勝利！擊敗了 ${enemy.name}`, ...relicMessage, ...(cleared ? ['你登上了長階頂端！'] : [])]);
 });
 
 /** 一個動作結束後判定勝負：敵人倒下就結算，玩家倒下就結束這局。 */
@@ -305,7 +305,7 @@ export const resolveIntent = (player, enemy) => {
   }
   if (intent.ritual) {
     e = { ...e, ritual: (e.ritual ?? 0) + intent.ritual };
-    messages.push(`${e.name} 獲得儀式：每回合結束獲得 ${intent.ritual} 點力量`);
+    messages.push(`${e.name} 獲得禱言：每回合結束獲得 ${intent.ritual} 點力量`);
   }
   if (intent.enrage) {
     e = { ...e, enrage: intent.enrage };
@@ -328,7 +328,7 @@ export const resolveIntent = (player, enemy) => {
     p = { ...p, dexterity: p.dexterity + intent.playerDexterity };
     messages.push(`玩家失去 ${-intent.playerDexterity} 點敏捷`);
   }
-  if (intent.slimed) messages.push(`${intent.slimed} 張黏液被塞進你的棄牌堆`);
+  if (intent.slimed) messages.push(`${intent.slimed} 張焦油被塞進你的棄牌堆`);
 
   return { player: p, enemy: e, messages, slimed: intent.slimed ?? 0 };
 };
@@ -345,11 +345,11 @@ const enemyTurnEnd = (enemy, intent) => {
   const messages = [];
   if (next.asleep && next.metallicize > 0) {
     next = { ...next, block: next.block + next.metallicize };
-    messages.push(`${next.name} 的金屬化：獲得 ${next.metallicize} 點格擋`);
+    messages.push(`${next.name} 的石甲：獲得 ${next.metallicize} 點格擋`);
   }
   if (next.ritual > 0 && intent.id !== 'incantation') {
     next = { ...next, strength: next.strength + next.ritual };
-    messages.push(`${next.name} 的儀式：獲得 ${next.ritual} 點力量`);
+    messages.push(`${next.name} 的禱言：獲得 ${next.ritual} 點力量`);
   }
   return { enemy: tickDebuffs(next), messages };
 };

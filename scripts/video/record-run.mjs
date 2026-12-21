@@ -1,5 +1,5 @@
 /**
- * 錄一局正式站的殺戮尖塔：大廳首頁 → 登入 → 從大廳卡片進遊戲 → 選角 → 打到通關或陣亡。
+ * 錄一局正式站的燼光長階：大廳首頁 → 登入 → 從大廳卡片進遊戲 → 選角 → 打到通關或陣亡。
  * 用法：SPIRE_ACCOUNTS=<帳號檔> node scripts/video/record-run.mjs <輸出目錄>
  * 帳號檔格式 { "a": { "email", "password" } }，只在執行時讀，不寫進任何輸出。
  * 輸出：lobby.webm、spire.webm（Playwright 錄影，1280×900）與 events.json（字幕錨點，毫秒，相對各自影片開頭）。
@@ -118,7 +118,7 @@ try {
 
   const card = lobby.locator('.card[data-id="spire"]');
   await moveTo(lobby, card);
-  mark('lobby', 'step', '在大廳找到殺戮尖塔');
+  mark('lobby', 'step', '在大廳找到燼光長階');
   await lobby.waitForTimeout(1500);
   const popup = ctx.waitForEvent('page');
   await click(lobby, card.locator('a.btn-play'));
@@ -137,7 +137,7 @@ try {
   await spire.waitForLoadState('networkidle');
   await spire.getByTestId('lobby-account').waitFor();
   await spire.locator('[data-testid=lobby-account][data-status=signed-in]').waitFor({ timeout: 20000 });
-  mark('spire', 'scene', '進入殺戮尖塔，已用大廳帳號登入');
+  mark('spire', 'scene', '進入燼光長階，已用大廳帳號登入');
   await spire.waitForTimeout(2000);
 
   const act = async (fn) => {
@@ -161,8 +161,8 @@ try {
   if (['combat', 'victory', 'rest'].includes(state?.gameState)) {
     mark('spire', 'step', `接續進行中的一局（第 ${state.floor} 層）`, { resumed: true });
   } else {
-    mark('spire', 'step', '選擇角色：鐵甲戰士');
-    await click(spire, spire.getByText('鐵甲戰士', { exact: true }).first());
+    mark('spire', 'step', '選擇角色：爐心騎士');
+    await click(spire, spire.getByText('爐心騎士', { exact: true }).first());
     await spire.waitForTimeout(1200);
     await click(spire, spire.getByText('開始冒險'));
     await spire.getByText('當前回合:').waitFor({ timeout: 20000 });
@@ -204,8 +204,8 @@ try {
       if (state.gameState === 'combat') mark('spire', 'floor', `第 ${state.floor} 層戰鬥開始`, { floor: state.floor });
       floorStart = Date.now();
     } else if (state.gameState === 'rest') {
-      await spire.getByText('營火').first().waitFor();
-      mark('spire', 'rest', `第 ${state.floor} 層營火`, { floor: state.floor, hp: state.player.currentHealth });
+      await spire.getByText('歇腳處').first().waitFor();
+      mark('spire', 'rest', `第 ${state.floor} 層歇腳處`, { floor: state.floor, hp: state.player.currentHealth });
       await spire.waitForTimeout(1500);
       state = await act(() => click(spire, spire.locator('.continue-button')));
       await spire.waitForTimeout(400);

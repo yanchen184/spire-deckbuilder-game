@@ -100,7 +100,7 @@ describe('大廳模式', () => {
     client.sendAction.mockResolvedValueOnce({ player: PLAYER, stats: STATS, run: view(selected) });
     await renderLobby();
 
-    fireEvent.click(await screen.findByText('鐵甲戰士'));
+    fireEvent.click(await screen.findByText('爐心騎士'));
     await waitFor(() => expect(client.sendAction).toHaveBeenCalledWith('run-1', 'SELECT_CHARACTER', 'ironclad'));
     expect(client.newRun).toHaveBeenCalledTimes(1);
 

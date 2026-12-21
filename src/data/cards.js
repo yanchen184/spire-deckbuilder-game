@@ -6,7 +6,7 @@ export const cardsData = [
   // 基礎牌 - 共用
   {
     id: 'strike',
-    name: '打擊',
+    name: '斬擊',
     type: 'attack',
     rarity: 'basic',
     energy: 1,
@@ -17,7 +17,7 @@ export const cardsData = [
   },
   {
     id: 'defend',
-    name: '防禦',
+    name: '架盾',
     type: 'skill',
     rarity: 'basic',
     energy: 1,
@@ -28,10 +28,10 @@ export const cardsData = [
     effect: 'block'
   },
   
-  // 鐵甲戰士牌
+  // 爐心騎士牌
   {
     id: 'bash',
-    name: '重擊',
+    name: '震盪錘',
     type: 'attack',
     rarity: 'basic',
     energy: 2,
@@ -45,7 +45,7 @@ export const cardsData = [
   {
     id: 'anger',
     character: 'ironclad',
-    name: '憤怒',
+    name: '燎原斬',
     type: 'attack',
     rarity: 'common',
     energy: 0,
@@ -58,7 +58,7 @@ export const cardsData = [
   {
     id: 'bodyslam',
     character: 'ironclad',
-    name: '肉體撞擊',
+    name: '盾牌衝撞',
     type: 'attack',
     rarity: 'common',
     energy: 1,
@@ -72,7 +72,7 @@ export const cardsData = [
   {
     id: 'inflame',
     character: 'ironclad',
-    name: '燃燒',
+    name: '爐心鼓動',
     type: 'power',
     rarity: 'uncommon',
     energy: 1,
@@ -86,7 +86,7 @@ export const cardsData = [
   {
     id: 'twinstrike',
     character: 'ironclad',
-    name: '雙重打擊',
+    name: '雙刃連擊',
     type: 'attack',
     rarity: 'common',
     energy: 1,
@@ -98,7 +98,7 @@ export const cardsData = [
   {
     id: 'ironwave',
     character: 'ironclad',
-    name: '鐵斬波',
+    name: '攻守一式',
     type: 'attack',
     rarity: 'common',
     energy: 1,
@@ -110,7 +110,7 @@ export const cardsData = [
   {
     id: 'clothesline',
     character: 'ironclad',
-    name: '金臂勾',
+    name: '掃腿重摔',
     type: 'attack',
     rarity: 'common',
     energy: 2,
@@ -124,7 +124,7 @@ export const cardsData = [
   {
     id: 'shrugitoff',
     character: 'ironclad',
-    name: '聳肩無視',
+    name: '咬牙硬撐',
     type: 'skill',
     rarity: 'common',
     energy: 1,
@@ -134,10 +134,10 @@ export const cardsData = [
     effect: 'block'
   },
 
-  // 沉默獵手牌
+  // 霧刃旅人牌
   {
     id: 'neutralize',
-    name: '制敵',
+    name: '霧針',
     type: 'attack',
     rarity: 'basic',
     energy: 0,
@@ -151,7 +151,7 @@ export const cardsData = [
   {
     id: 'poisonedstab',
     character: 'silent',
-    name: '帶毒匕首',
+    name: '淬毒刺',
     type: 'attack',
     rarity: 'common',
     energy: 1,
@@ -165,7 +165,7 @@ export const cardsData = [
   {
     id: 'dodge',
     character: 'silent',
-    name: '翻滾閃避',
+    name: '殘影步',
     type: 'skill',
     rarity: 'common',
     energy: 1,
@@ -180,7 +180,7 @@ export const cardsData = [
   
   {
     id: 'survivor',
-    name: '生存者',
+    name: '伏身',
     type: 'skill',
     rarity: 'basic',
     energy: 1,
@@ -192,7 +192,7 @@ export const cardsData = [
   {
     id: 'suckerpunch',
     character: 'silent',
-    name: '偷襲',
+    name: '冷拳',
     type: 'attack',
     rarity: 'common',
     energy: 1,
@@ -205,7 +205,7 @@ export const cardsData = [
   {
     id: 'deadlypoison',
     character: 'silent',
-    name: '致命毒藥',
+    name: '蝕骨毒霧',
     type: 'skill',
     rarity: 'common',
     energy: 1,
@@ -217,7 +217,7 @@ export const cardsData = [
   {
     id: 'footwork',
     character: 'silent',
-    name: '步法',
+    name: '輕身術',
     type: 'power',
     rarity: 'uncommon',
     energy: 1,
@@ -230,7 +230,7 @@ export const cardsData = [
   {
     id: 'slice',
     character: 'silent',
-    name: '切割',
+    name: '薄刃',
     type: 'attack',
     rarity: 'common',
     energy: 0,
@@ -241,7 +241,7 @@ export const cardsData = [
   {
     id: 'daggerthrow',
     character: 'silent',
-    name: '飛刀',
+    name: '擲刃',
     type: 'attack',
     rarity: 'common',
     energy: 1,
@@ -250,14 +250,14 @@ export const cardsData = [
     target: 'enemy'
   },
 
-  // 故障機器人牌
+  // 發條占星師牌
   {
     id: 'zap',
-    name: '電擊',
+    name: '引雷',
     type: 'skill',
     rarity: 'basic',
     energy: 1,
-    description: '生成 1 個閃電球。',
+    description: '凝聚 1 顆雷珠。',
     image: '/assets/cards/zap.png',
     target: 'self',
     effect: 'channel',
@@ -265,11 +265,11 @@ export const cardsData = [
   },
   {
     id: 'dualcast',
-    name: '二重施法',
+    name: '雙重共鳴',
     type: 'skill',
     rarity: 'basic',
     energy: 1,
-    description: '釋放你最右側的充能球 2 次。',
+    description: '引爆你最右側的雷珠 2 次。',
     image: '/assets/cards/dualcast.png',
     target: 'self',
     effect: 'evoke',
@@ -278,12 +278,12 @@ export const cardsData = [
   {
     id: 'ballLightning',
     character: 'defect',
-    name: '球形閃電',
+    name: '雷珠彈',
     type: 'attack',
     rarity: 'uncommon',
     energy: 1,
     value: 7,
-    description: '造成 7 點傷害。生成 1 個閃電球。',
+    description: '造成 7 點傷害。凝聚 1 顆雷珠。',
     image: '/assets/cards/balllightning.png',
     target: 'enemy',
     effect: 'channel',
@@ -293,7 +293,7 @@ export const cardsData = [
   {
     id: 'beamcell',
     character: 'defect',
-    name: '光束射線',
+    name: '聚焦光束',
     type: 'attack',
     rarity: 'common',
     energy: 0,
@@ -306,7 +306,7 @@ export const cardsData = [
   {
     id: 'leap',
     character: 'defect',
-    name: '跳躍',
+    name: '齒輪護殼',
     type: 'skill',
     rarity: 'common',
     energy: 1,
@@ -319,7 +319,7 @@ export const cardsData = [
   // 狀態牌：由敵人塞進牌堆，戰鬥結束後消失
   {
     id: 'slimed',
-    name: '黏液',
+    name: '焦油',
     type: 'status',
     rarity: 'special',
     energy: 1,

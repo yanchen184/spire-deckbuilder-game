@@ -1,5 +1,5 @@
 /**
- * 遊戲王大廳帳號：登入狀態與票證走大廳 SDK，對局走殺戮尖塔服務端。每次呼叫服務端都取一張新票證。
+ * 遊戲王大廳帳號：登入狀態與票證走大廳 SDK，對局走燼光長階服務端。每次呼叫服務端都取一張新票證。
  */
 export const LOBBY_GAME_ID = 'spire';
 export const LOBBY_ORIGIN = (import.meta.env.VITE_LOBBY_ORIGIN || 'https://game.yanchen.app').replace(/\/+$/, '');
@@ -60,5 +60,5 @@ export const sendAction = (runId, type, payload) =>
 export function describeError(error) {
   if (error instanceof LobbyApiError) return error.message;
   if (error?.status === 401) return '請先登入遊戲王大廳';
-  return '無法連線到大廳或殺戮尖塔伺服器，請稍後再試';
+  return '無法連線到大廳或燼光長階伺服器，請稍後再試';
 }

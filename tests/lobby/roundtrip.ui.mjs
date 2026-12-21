@@ -131,7 +131,7 @@ async function fight(page, { playCards }) {
   return { state, tally };
 }
 
-test('LOBBY-UI 殺戮尖塔大廳帳號：登入、身分、完整一局、錯票、登出', async ({ browser }, testInfo) => {
+test('LOBBY-UI 燼光長階大廳帳號：登入、身分、完整一局、錯票、登出', async ({ browser }, testInfo) => {
   const project = testInfo.project.name;
   const { viewport, isMobile, hasTouch, deviceScaleFactor } = testInfo.project.use;
   shotDir = `${SCREENSHOT_DIR}/${project}`;
@@ -171,7 +171,7 @@ test('LOBBY-UI 殺戮尖塔大廳帳號：登入、身分、完整一局、錯�
   checks.login = { lobbySession: session.body.user?.name, playerName: await page.getByTestId('lobby-player-name').inputValue() };
 
   // 2. 選角、開始冒險、出一張牌 → 重新整理後局面一樣（存在服務端）
-  const selected = await fromUi(page, () => page.getByText('鐵甲戰士').click());
+  const selected = await fromUi(page, () => page.getByText('爐心騎士').click());
   expect(selected.status).toBe(200);
   expect(selected.request).toMatchObject({ type: 'SELECT_CHARACTER', payload: 'ironclad' });
   const started = await fromUi(page, () => page.getByText('開始冒險').click());
