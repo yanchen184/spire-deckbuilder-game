@@ -2,7 +2,9 @@
  * 錄一局正式站的燼光長階：大廳首頁 → 登入 → 從大廳卡片進遊戲 → 選角 → 打到通關或陣亡。
  * 用法：SPIRE_ACCOUNTS=<帳號檔> node scripts/video/record-run.mjs <輸出目錄>
  * 帳號檔格式 { "a": { "email", "password" } }，只在執行時讀，不寫進任何輸出。
- * 輸出：lobby.webm、spire.webm（Playwright 錄影，1280×900）與 events.json（字幕錨點，毫秒，相對各自影片開頭）。
+ * 選用環境變數：SPIRE_ACCOUNT（帳號檔的鍵，預設 a）、SPIRE_VIEW（視窗與錄影尺寸，預設 1280x900）、
+ *   SPIRE_STOP_FLOOR（新開一局打到這一層的戰鬥開始就停，預設打到通關或陣亡）。
+ * 輸出：lobby.webm、spire.webm（Playwright 錄影）與 events.json（字幕錨點，毫秒，相對各自影片開頭）。
  * 出牌與挑獎勵照 src/game/bots.js 的 strong 策略：讀遊戲頁收到的 API 回應決定，再在畫面上雙擊同一張牌。
  */
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -15,10 +17,12 @@ const ACTIONS = '/api/runs/current/actions';
 const OUT = process.argv[2];
 const ACCOUNTS = process.env.SPIRE_ACCOUNTS;
 if (!OUT || !ACCOUNTS) throw new Error('用法：SPIRE_ACCOUNTS=<帳號檔> node scripts/video/record-run.mjs <輸出目錄>');
-const { email, password } = JSON.parse(readFileSync(ACCOUNTS, 'utf8')).a;
+const { email, password } = JSON.parse(readFileSync(ACCOUNTS, 'utf8'))[process.env.SPIRE_ACCOUNT ?? 'a'];
+const STOP_FLOOR = Number(process.env.SPIRE_STOP_FLOOR ?? 0);
 mkdirSync(OUT, { recursive: true });
 
-const VIEW = { width: 1280, height: 900 };
+const [vw, vh] = (process.env.SPIRE_VIEW ?? '1280x900').split('x').map(Number);
+const VIEW = { width: vw, height: vh };
 const events = { lobby: [], spire: [], result: {} };
 const clocks = {};
 const mark = (track, kind, text, extra = {}) => {
@@ -173,7 +177,13 @@ try {
 
   let floorStart = Date.now();
   let playsThisTurn = 0;
+  const resumed = events.spire.some((e) => e.resumed);
   for (let guard = 0; guard < 2000; guard += 1) {
+    if (STOP_FLOOR && !resumed && state.gameState === 'combat' && state.floor >= STOP_FLOOR) {
+      await spire.waitForTimeout(3500);
+      mark('spire', 'stop', `停在第 ${state.floor} 層`, { floor: state.floor });
+      break;
+    }
     if (state.gameState === 'combat') {
       const pick = playsThisTurn < 20 ? strong.chooseCard(state) : null;
       if (pick) {
@@ -215,10 +225,12 @@ try {
       break;
     }
   }
-  const end = state.gameState === 'cleared' ? '通關！' : '遊戲結束';
-  await spire.getByText(end).first().waitFor({ timeout: 15000 });
-  mark('spire', 'end', end, { floor: state.floor, hp: state.player.currentHealth });
-  await spire.waitForTimeout(4000);
+  if (state.gameState !== 'combat') {
+    const end = state.gameState === 'cleared' ? '通關！' : '遊戲結束';
+    await spire.getByText(end).first().waitFor({ timeout: 15000 });
+    mark('spire', 'end', end, { floor: state.floor, hp: state.player.currentHealth });
+    await spire.waitForTimeout(4000);
+  }
   events.result = { outcome: state.gameState, floor: state.floor, hp: state.player.currentHealth, maxHp: state.player.maxHealth, errors };
 } catch (err) {
   events.result = { error: String(err), errors };

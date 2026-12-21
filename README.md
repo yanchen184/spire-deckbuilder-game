@@ -21,14 +21,13 @@
 
 ## 影片
 
-用 Playwright 錄正式站真實畫面剪成，兩支都在 [播放頁](https://html.yanchen.app/spire-videos/)。影片錄於改名前，畫面上是舊名稱。
+2026-12-21 用 Playwright 錄正式站真實畫面：從遊戲王大廳登入 → 開出燼光長階 → 選角 → 打完第 1 層 → 挑獎勵卡 → 繼續前進到第 2 層，原速無剪接，帳號欄位已遮蓋。下方 GIF 為 8 fps 預覽，點圖開 mp4 原檔；兩支也在 [播放頁](https://html.yanchen.app/spire-videos/)。
 
-| 影片 | 長度 | 內容 |
-|------|------|------|
-| [宣傳片](https://spire.yanchen.app/media/spire-promo.mp4) | 54 秒 | 大廳進場、選角、戰鬥、選卡獎勵、菁英、歇腳處、頭目、通關 |
-| [驗收片](https://spire.yanchen.app/media/spire-acceptance.mp4) | 75 秒 | 從遊戲王大廳登入，一局打到結算，疊步驟字幕 |
+| 桌機 1440×900（40 秒） | 手機 390×844（43 秒） |
+|---|---|
+| [![桌機示範](docs/videos/demo-1440.gif)](https://spire.yanchen.app/media/spire-demo-1440.mp4) | [![手機示範](docs/videos/demo-390.gif)](https://spire.yanchen.app/media/spire-demo-390.mp4) |
 
-重錄與重剪：`SPIRE_ACCOUNTS=<帳號檔> node scripts/video/record-run.mjs <輸出目錄>` 錄一局，`node scripts/video/edit.mjs <錄影目錄> <成片目錄>` 剪出兩支 mp4。
+重錄：`SPIRE_ACCOUNTS=<帳號檔> SPIRE_ACCOUNT=a SPIRE_VIEW=1440x900 SPIRE_STOP_FLOOR=2 node scripts/video/record-run.mjs <錄影目錄>` 錄一段（帳號必須沒有進行中的一局），`node scripts/video/demo.mjs <錄影目錄> <輸出檔名> [GIF 寬度]` 剪出 mp4 與 GIF。整局版的宣傳片與驗收片：不設 `SPIRE_STOP_FLOOR` 錄完整局，再跑 `node scripts/video/edit.mjs <錄影目錄> <成片目錄>`。
 
 ## 遊戲介紹
 
