@@ -7,10 +7,17 @@ export const PLAYER_TURN_DELAY = 500;
 
 export const GameContext = createContext();
 
-/** createSeed 決定每局的種子；測試可注入固定種子重現同一局。 */
-export const GameProvider = ({ children, createSeed = randomSeed }) => {
-  const [state, dispatch] = useReducer(gameReducer, initialState);
+/**
+ * createSeed 決定每局的種子；測試可注入固定種子重現同一局。
+ * initialRun 是先前存下的狀態（續玩用），onStateChange 在每次狀態改變後收到新狀態。
+ */
+export const GameProvider = ({ children, createSeed = randomSeed, initialRun = null, onStateChange = null }) => {
+  const [state, dispatch] = useReducer(gameReducer, initialRun ?? initialState);
   const timers = useRef([]);
+
+  useEffect(() => {
+    onStateChange?.(state);
+  }, [state, onStateChange]);
 
   const clearTimers = useCallback(() => {
     timers.current.forEach(clearTimeout);
@@ -58,6 +65,22 @@ export const GameProvider = ({ children, createSeed = randomSeed }) => {
     dispatch({ type: ACTION_TYPES.REST });
   }, []);
 
+  /** 跳過選角畫面，直接用指定角色開新的一局；seed 省略時用 createSeed。 */
+  const quickStart = useCallback((characterId, seed) => {
+    clearTimers();
+    dispatch({ type: ACTION_TYPES.INIT_GAME });
+    dispatch({ type: ACTION_TYPES.SELECT_CHARACTER, payload: characterId });
+    dispatch({ type: ACTION_TYPES.START_GAME, payload: { seed: Number.isInteger(seed) ? seed : createSeed() } });
+  }, [clearTimers, createSeed]);
+
+  const grantBonusPick = useCallback(() => dispatch({ type: ACTION_TYPES.GRANT_BONUS_PICK }), []);
+  const chooseBonusCard = useCallback((cardId) => dispatch({ type: ACTION_TYPES.CHOOSE_BONUS_CARD, payload: cardId }), []);
+  const restBonus = useCallback(() => dispatch({ type: ACTION_TYPES.REST_BONUS }), []);
+  const revive = useCallback(() => {
+    clearTimers();
+    dispatch({ type: ACTION_TYPES.REVIVE });
+  }, [clearTimers]);
+
   const endTurn = useCallback(() => {
     if (!state.isPlayerTurn || state.gameState !== GAME_STATE.COMBAT || timers.current.length > 0) return;
     dispatch({ type: ACTION_TYPES.END_TURN });
@@ -81,6 +104,11 @@ export const GameProvider = ({ children, createSeed = randomSeed }) => {
         continueAdventure,
         rest,
         restartGame: initGame,
+        quickStart,
+        grantBonusPick,
+        chooseBonusCard,
+        restBonus,
+        revive,
         ACTION_TYPES,
         GAME_STATE
       }}
