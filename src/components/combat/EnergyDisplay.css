@@ -37,7 +37,7 @@
   color: var(--energy-color);
 }
 
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .energy-orb {
     width: 20px;
     height: 20px;

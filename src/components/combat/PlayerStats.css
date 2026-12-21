@@ -113,7 +113,7 @@
   color: #ffd27a;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .player-stats {
     gap: 8px;
     flex-wrap: nowrap;
@@ -239,7 +239,7 @@
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 768px) {
   .player-stats {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;

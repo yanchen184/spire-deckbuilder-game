@@ -152,7 +152,7 @@
     font-size: 0.75rem;
   }
 }
-@media (max-width: 480px) {
+@media (max-width: 768px) {
   .card {
     width: 100%;
     height: 100%;
