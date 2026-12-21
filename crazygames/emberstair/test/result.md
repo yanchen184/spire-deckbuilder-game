@@ -1,6 +1,6 @@
 # emberstair verification
 
-Run at: 2026-12-21T16:48:15.554Z
+Run at: 2026-12-21T17:21:46.488Z
 Result: 62/62 passed
 
 - PASS zip has index.html at its root
@@ -72,9 +72,9 @@ Console errors: 0
 Initial download (until gameplay start): game 240 KB + SDK 29 KB
 
 SDK events (run 1):
-  - 0.4s game loading start
-  - 0.4s game loading stop
-  - 1.6s gameplay start
-  - 25.1s gameplay stop
-  - 29.7s rewarded ad
-  - 35.0s gameplay start
+  - 0.5s game loading start
+  - 0.5s game loading stop
+  - 1.9s gameplay start
+  - 63.7s gameplay stop
+  - 80.6s rewarded ad
+  - 89.2s gameplay start

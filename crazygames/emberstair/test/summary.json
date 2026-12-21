@@ -1,19 +1,19 @@
 {
   "zipBytes": 256000,
-  "unpackedBytes": 245424,
+  "unpackedBytes": 245462,
   "fileCount": 3,
   "initialDownload": {
-    "atMs": 1562,
-    "gameBytes": 246007,
+    "atMs": 1882,
+    "gameBytes": 246045,
     "sdkBytes": 30101,
     "gameRequests": 3
   },
   "events": [
-    "0.4s game loading start",
-    "0.4s game loading stop",
-    "1.6s gameplay start",
-    "25.1s gameplay stop",
-    "29.7s rewarded ad",
-    "35.0s gameplay start"
+    "0.5s game loading start",
+    "0.5s game loading stop",
+    "1.9s gameplay start",
+    "63.7s gameplay stop",
+    "80.6s rewarded ad",
+    "89.2s gameplay start"
   ]
 }
