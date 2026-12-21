@@ -6,11 +6,13 @@ export default defineConfig({
   testDir: '.',
   testMatch: '*.layout.mjs',
   workers: 1,
+  timeout: 60_000,
   reporter: 'list',
   outputDir: '../../node_modules/.cache/layout/results',
   use: { baseURL: `http://localhost:${PORT}/`, locale: 'zh-TW' },
   projects: [
     { name: 'mobile', use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
+    ...[431, 520, 600, 700].map((width) => ({ name: `w${width}`, use: { viewport: { width, height: 820 } } })),
     { name: 'desktop', use: { viewport: { width: 1440, height: 900 } } },
   ],
   webServer: {

@@ -1,33 +1,50 @@
 import { expect, test } from '@playwright/test';
 
-const CHARACTERS = ['爐心騎士', '霧刃旅人', '發條占星師'];
+const CHARACTERS = ['爐心騎士', '霧刃旅人', '蒸汽匠師'];
+const CONTROLS = ['.energy-display', '.enemy-intent', '.piles', '.end-turn-button'];
+
+const measure = (controls) => {
+  const overlaps = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+  const cards = [...document.querySelectorAll('.hand .card')];
+  const cardBoxes = cards.map((card) => card.getBoundingClientRect());
+  const names = cards.map((card) => card.querySelector('.card-name').textContent);
+  const cardOverlaps = cardBoxes.flatMap((a, i) => cardBoxes.slice(i + 1).filter((b) => overlaps(a, b)).map(() => names[i]));
+  const controlBoxes = controls.map((selector) => [selector, document.querySelector(selector)?.getBoundingClientRect()]);
+  const missing = controlBoxes.filter(([, box]) => !box || box.width === 0 || box.height === 0).map(([selector]) => selector);
+  const present = controlBoxes.filter(([, box]) => box && box.width > 0);
+  const controlOverlaps = present.flatMap(([selector, box], i) => [
+    ...present.slice(i + 1).filter(([, other]) => overlaps(box, other)).map(([other]) => `${selector}×${other}`),
+    ...cardBoxes.filter((card) => overlaps(box, card)).map(() => `${selector}×card`),
+  ]);
+  const clipped = cards.filter((card) => {
+    const box = card.getBoundingClientRect();
+    const description = card.querySelector('.card-description').getBoundingClientRect();
+    const name = card.querySelector('.card-name');
+    return description.bottom > box.bottom + 0.5 || name.scrollWidth > name.clientWidth + 1;
+  }).map((card) => card.querySelector('.card-name').textContent);
+  const verticalName = [...document.querySelectorAll('.player-name, .enemy-name')]
+    .filter((el) => el.getBoundingClientRect().height > parseFloat(getComputedStyle(el).fontSize) * 2.6)
+    .map((el) => el.textContent);
+  return { count: cards.length, cardOverlaps, controlOverlaps, missing, clipped, verticalName, scrollWidth: document.documentElement.scrollWidth, width: innerWidth };
+};
 
 for (const character of CHARACTERS) {
-  test(`LAYOUT-1 ${character} 開局手牌牌名與說明完整顯示、不橫向捲動；手機版手牌互不重疊`, async ({ page }, testInfo) => {
+  test(`LAYOUT-1 ${character} 開局手牌、意圖、能量、結束回合鈕互不重疊、不橫向捲動`, async ({ page }, testInfo) => {
     await page.goto('/#local');
     await page.getByText(character, { exact: true }).click();
     await page.getByText('開始冒險').click();
-    await expect(page.getByText('當前回合:')).toBeVisible();
+    await expect(page.locator('.hand .card').first()).toBeVisible();
+    await page.waitForTimeout(600);
 
-    const layout = await page.evaluate(() => {
-      const cards = [...document.querySelectorAll('.hand .card')];
-      const boxes = cards.map((card) => card.getBoundingClientRect());
-      const overlapping = boxes.flatMap((a, i) => boxes.slice(i + 1)
-        .filter((b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)
-        .map(() => cards[i].querySelector('.card-name').textContent));
-      const clipped = cards.filter((card) => {
-        const box = card.getBoundingClientRect();
-        const description = card.querySelector('.card-description').getBoundingClientRect();
-        const name = card.querySelector('.card-name');
-        return description.bottom > box.bottom + 0.5 || name.scrollWidth > name.clientWidth + 1;
-      }).map((card) => card.querySelector('.card-name').textContent);
-      return { count: cards.length, overlapping, clipped, scrollWidth: document.documentElement.scrollWidth, width: innerWidth };
-    });
+    const layout = await page.evaluate(measure, CONTROLS);
 
     expect(layout.count).toBeGreaterThanOrEqual(5);
+    expect(layout.missing).toEqual([]);
     // 桌機版手牌是扇形相疊排列
-    if (testInfo.project.name === 'mobile') expect(layout.overlapping).toEqual([]);
+    if (testInfo.project.name !== 'desktop') expect(layout.cardOverlaps).toEqual([]);
+    expect(layout.controlOverlaps).toEqual([]);
     expect(layout.clipped).toEqual([]);
+    expect(layout.verticalName).toEqual([]);
     expect(layout.scrollWidth).toBeLessThanOrEqual(layout.width);
   });
 }

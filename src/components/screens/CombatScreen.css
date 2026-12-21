@@ -50,6 +50,7 @@
 }
 
 .player-area, .enemy-area {
+  position: relative;
   display: flex;
   flex-direction: column;
   padding: 12px;
@@ -133,7 +134,7 @@
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 768px) {
   .combat-screen {
     gap: 8px;
   }
@@ -222,7 +223,7 @@
   color: #e67e22;
 }
 
-@media (max-width: 480px) {
+@media (max-width: 768px) {
   .piles {
     flex-direction: row;
     justify-content: flex-start;

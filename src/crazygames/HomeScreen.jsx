@@ -5,7 +5,6 @@ import { charDesc, charName } from '../i18n/text';
 import { FLOOR_PLAN } from '../game/reducer';
 import { ACHIEVEMENTS, HERO_UNLOCK_FLOOR, isHeroUnlocked } from './progress';
 
-const HERO_COLOR = { ironclad: '#c0392b', silent: '#27ae60', defect: '#2980b9' };
 const pickText = ([zh, en]) => tr(zh, en);
 const heroById = (id) => charactersData.find((c) => c.id === id);
 
@@ -24,7 +23,7 @@ const HeroPicker = ({ progress, heroId, onPick }) => (
           onClick={() => onPick(hero.id)}
           title={unlocked ? charDesc(hero) : undefined}
         >
-          <span className="cg-hero-badge" style={{ background: HERO_COLOR[hero.id] }} aria-hidden="true">
+          <span className="cg-hero-badge" style={{ background: hero.color }} aria-hidden="true">
             {unlocked ? charName(hero).slice(0, 1) : '🔒'}
           </span>
           <span className="cg-hero-name">{charName(hero)}</span>
@@ -87,7 +86,7 @@ const Achievements = ({ progress }) => (
  * 主選單。最大的按鈕一點就進戰鬥：有中途存檔時是「繼續」，否則以上次的角色開新局。
  */
 const HomeScreen = ({ progress, savedRun, date, dailyHeroId, onContinue, onPlay, onDaily }) => {
-  const initialHero = isHeroUnlocked(progress, progress.lastHero) ? progress.lastHero : 'ironclad';
+  const initialHero = isHeroUnlocked(progress, progress.lastHero) ? progress.lastHero : 'hearthguard';
   const [heroId, setHeroId] = useState(initialHero);
   const savedFloor = savedRun?.state.floor;
 

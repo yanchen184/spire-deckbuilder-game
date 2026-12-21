@@ -1,12 +1,17 @@
 import React, { useRef } from 'react';
 import { CARD_RARITY, CARD_TYPE } from '../../data/cards';
 import { cardDesc, cardName, cardRarityLabel, cardTypeLabel } from '../../i18n/text';
+import { charactersData } from '../../data/characters';
+import { artUrl } from '../art/artUrl';
 import './Card.css';
+
+const CHARACTER_TINT = Object.fromEntries(charactersData.map((c) => [c.id, c.color]));
 
 export const DOUBLE_CLICK_MS = 300;
 
 const Card = ({ card, onClick, disabled }) => {
   const lastClickTime = useRef(null);
+  const art = artUrl('cards', card.type);
   
   // 卡牌類型背景顏色
   const getCardTypeColor = () => {
@@ -68,6 +73,13 @@ const Card = ({ card, onClick, disabled }) => {
         borderColor: getRarityBorderColor()
       }}
     >
+      {art && (
+        <div
+          className="card-art"
+          aria-hidden="true"
+          style={{ backgroundImage: `url(${art})`, '--card-tint': CHARACTER_TINT[card.character] ?? 'transparent' }}
+        />
+      )}
       <div className="card-header">
         <h3 className="card-name">{cardName(card)}</h3>
         {renderEnergyCost()}

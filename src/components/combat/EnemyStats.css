@@ -161,7 +161,7 @@
   font-size: 1.2rem;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .enemy-stats {
     gap: 8px;
   }
@@ -213,7 +213,7 @@
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 768px) {
   .enemy-stats {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;

@@ -1,27 +1,30 @@
-import { ACTION_TYPES, FLOOR_PLAN, GAME_STATE, gameReducer, initialState } from '../reducer';
-import { cardRewardPool } from '../rewards';
+import { ACTION_TYPES, FLOOR_PLAN, GAME_STATE, REST_HEAL_RATIO, gameReducer, initialState } from '../reducer';
+import { cardRewardPool, GOLD_RANGE } from '../rewards';
 import { cardsData } from '../../data/cards';
+import { BELLOWS_DOUSE_DAMAGE, FURNACE_MELTDOWN_BLOCK, SHELL_MITE_HARD_SHELL } from '../enemyMoves';
 
 const reduce = (state, ...actions) => actions.reduce(gameReducer, state);
 const act = (type, payload) => ({ type, payload });
 const END_ROUND = [act(ACTION_TYPES.END_TURN), act(ACTION_TYPES.ENEMY_ACTION), act(ACTION_TYPES.START_PLAYER_TURN)];
 
-const start = (character = 'ironclad', seed = 1) => reduce(
+const start = (character = 'hearthguard', seed = 1) => reduce(
   initialState,
   act(ACTION_TYPES.SELECT_CHARACTER, character),
   act(ACTION_TYPES.START_GAME, { seed })
 );
 
-/** 沒有特殊被動的對手，讓數值測試不受蜷縮、沉睡、形態切換影響。 */
+/** 沒有被動的對手，讓數值測試不受硬殼、熔毀、鼓風影響。 */
 const PLAIN_ENEMY = {
-  id: 'jaw_worm', name: '碎石蠕蟲', difficulty: 'easy', maxHealth: 40, currentHealth: 40, block: 0,
-  strength: 0, vulnerable: 0, weak: 0, poison: 0, moveHistory: ['chomp'],
-  intent: { id: 'chomp', name: '碾咬', damage: 11 }
+  id: 'cinder_grub', name: '燼蛆', difficulty: 'easy', maxHealth: 40, currentHealth: 40, block: 0,
+  strength: 0, vulnerable: 0, weak: 0, burn: 0, step: 0, moveHistory: ['gnaw'],
+  intent: { id: 'gnaw', name: '啃咬', damage: 10 }
 };
 
-const combat = (character = 'ironclad', enemy = {}, seed = 1) => {
+/** relic: false 拿掉起始遺物，讓卡牌數值不受遺物加成影響。 */
+const combat = (character = 'hearthguard', enemy = {}, { relic = true, seed = 1 } = {}) => {
   const state = start(character, seed);
-  return { ...state, player: { ...state.player, orbs: [] }, currentEnemy: { ...PLAIN_ENEMY, ...enemy } };
+  const player = relic ? state.player : { ...state.player, relic: null, pressure: 0 };
+  return { ...state, player, currentEnemy: { ...PLAIN_ENEMY, ...enemy } };
 };
 
 const card = (id, n = 1) => ({ ...cardsData.find((c) => c.id === id), instanceId: `${id}-${n}` });
@@ -50,30 +53,31 @@ describe('在戰鬥以外收到戰鬥 action 時維持原狀態', () => {
 
 describe('種子', () => {
   test('同一個種子、同一串動作得到完全相同的狀態', () => {
-    const play = () => reduce(start('defect', 99), ...END_ROUND, ...END_ROUND);
+    const play = () => reduce(start('steamwright', 99), ...END_ROUND, ...END_ROUND);
     expect(play()).toEqual(play());
   });
 
   test('不同種子會產生不同的開局', () => {
     const openings = new Set([1, 2, 3, 4, 5, 6, 7, 8].map((seed) => {
-      const s = start('ironclad', seed);
+      const s = start('hearthguard', seed);
       return `${s.currentEnemy.id}:${s.currentEnemy.maxHealth}:${s.hand.map((c) => c.id).join()}`;
     }));
     expect(openings.size).toBeGreaterThan(1);
   });
 
-  test.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])('種子 %i 第一層都是力量 0 的普通敵人，生命值在原作區間', (seed) => {
-    const { currentEnemy } = start('ironclad', seed);
-    expect(currentEnemy).toMatchObject({ difficulty: 'easy', strength: 0 });
+  test.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])('種子 %i 第一層是熱度 0 的普通敵人，生命值在 22–48 之間', (seed) => {
+    const { currentEnemy } = start('hearthguard', seed);
+    expect(currentEnemy).toMatchObject({ difficulty: 'easy', strength: 0, burn: 0 });
     expect(currentEnemy.currentHealth).toBe(currentEnemy.maxHealth);
-    expect(currentEnemy.maxHealth).toBeGreaterThanOrEqual(20);
-    expect(currentEnemy.maxHealth).toBeLessThanOrEqual(54);
+    expect(currentEnemy.maxHealth).toBeGreaterThanOrEqual(22);
+    expect(currentEnemy.maxHealth).toBeLessThanOrEqual(48);
   });
 });
 
 describe('回合流程', () => {
   test('ENEMY_ACTION 後仍是敵人回合；START_PLAYER_TURN 才補能量、抽 5 張、進下一回合', () => {
-    const afterEnemy = reduce(combat(), act(ACTION_TYPES.END_TURN), act(ACTION_TYPES.ENEMY_ACTION));
+    const state = combat();
+    const afterEnemy = reduce({ ...state, energy: 0 }, act(ACTION_TYPES.END_TURN), act(ACTION_TYPES.ENEMY_ACTION));
     expect(afterEnemy.isPlayerTurn).toBe(false);
     expect(afterEnemy.hand).toHaveLength(0);
     expect(afterEnemy.turn).toBe(1);
@@ -81,6 +85,14 @@ describe('回合流程', () => {
     const next = gameReducer(afterEnemy, act(ACTION_TYPES.START_PLAYER_TURN));
     expect(next).toMatchObject({ isPlayerTurn: true, energy: 3, turn: 2 });
     expect(next.hand).toHaveLength(5);
+  });
+
+  test('未用完的能量最多保留 1 點到下回合', () => {
+    const next = reduce({ ...combat(), energy: 3 }, ...END_ROUND);
+    expect(next.energy).toBe(4);
+    expect(next.bankedEnergy).toBe(0);
+    expect(reduce(next, ...END_ROUND).energy).toBe(4);
+    expect(reduce({ ...next, energy: 0 }, ...END_ROUND).energy).toBe(3);
   });
 
   test('玩家回合中重複的 START_PLAYER_TURN 與 ENEMY_ACTION 被忽略', () => {
@@ -96,17 +108,18 @@ describe('回合流程', () => {
     expect(gameReducer(waiting, act(ACTION_TYPES.PLAY_CARD, state.hand[0]))).toBe(waiting);
   });
 
-  test('不在手牌裡的卡與能量不足的卡不能打出', () => {
-    const state = { ...combat(), hand: [card('bash')] };
-    expect(gameReducer(state, act(ACTION_TYPES.PLAY_CARD, { ...card('bash'), instanceId: 'x' }))).toBe(state);
+  test('不在手牌裡的卡、能量不足的卡與煤灰不能打出', () => {
+    const state = { ...combat(), hand: [card('anvil_drop'), card('soot')] };
+    expect(gameReducer(state, act(ACTION_TYPES.PLAY_CARD, { ...card('anvil_drop'), instanceId: 'x' }))).toBe(state);
     const broke = { ...state, energy: 1 };
-    expect(gameReducer(broke, act(ACTION_TYPES.PLAY_CARD, card('bash')))).toBe(broke);
+    expect(gameReducer(broke, act(ACTION_TYPES.PLAY_CARD, card('anvil_drop')))).toBe(broke);
+    expect(gameReducer(state, act(ACTION_TYPES.PLAY_CARD, card('soot')))).toBe(state);
   });
 
   test('擊殺敵人時進入勝利並記錄', () => {
-    const won = playOnly(combat('ironclad', { currentHealth: 5 }), card('strike'));
+    const won = playOnly(combat('hearthguard', { currentHealth: 5 }), card('ember_strike'));
     expect(won.gameState).toBe(GAME_STATE.VICTORY);
-    expect(won.combatLog.map((e) => e.message)).toContain('戰鬥勝利！擊敗了 碎石蠕蟲');
+    expect(won.combatLog.map((e) => e.message)).toContain('戰鬥勝利！擊敗了 燼蛆');
   });
 
   test('玩家血量歸零後進入失敗，之後的 START_PLAYER_TURN 被忽略', () => {
@@ -118,7 +131,7 @@ describe('回合流程', () => {
   });
 
   test('START_PLAYER_TURN 清除玩家格擋；ENEMY_ACTION 先清除敵人格擋再行動', () => {
-    const state = combat('ironclad', { block: 6 });
+    const state = combat('hearthguard', { block: 6 });
     const blocked = { ...state, player: { ...state.player, block: 9 } };
     const afterEnemy = enemyTurn(blocked, { id: 'guard', name: '防禦', block: 5 });
     expect(afterEnemy.currentEnemy.block).toBe(5);
@@ -135,207 +148,213 @@ describe('回合流程', () => {
 });
 
 describe('敵人意圖結算', () => {
-  test('力量增益累加，之後攻擊傷害隨之提高', () => {
-    const buffed = enemyTurn(combat('ironclad', { strength: 2 }), { id: 'buff', name: '增益', strength: 2 });
+  test('熱度增益累加，之後攻擊傷害隨之提高', () => {
+    const buffed = enemyTurn(combat('hearthguard', { strength: 2 }), { id: 'buff', name: '增益', strength: 2 });
     expect(buffed.currentEnemy.strength).toBe(4);
-    expect(buffed.combatLog[0].message).toBe('碎石蠕蟲 獲得 2 點力量');
+    expect(buffed.combatLog.map((e) => e.message)).toContain('燼蛆 獲得 2 點熱度');
 
     const hit = reduce(buffed, act(ACTION_TYPES.START_PLAYER_TURN));
     const after = enemyTurn(hit, { id: 'hit', name: '打', damage: 8 });
     expect(after.player.currentHealth).toBe(buffed.player.currentHealth - 12);
   });
 
-  test('多段攻擊每段分別被格擋吸收（旋風 5×4 對 12 格擋 → 扣 8）', () => {
-    const state = combat('ironclad', { id: 'guardian' });
+  test('多段攻擊每段分別被格擋吸收（5×4 對 12 格擋 → 扣 8）', () => {
+    const state = combat();
     const guarded = { ...state, player: { ...state.player, block: 12 } };
-    const after = enemyTurn(guarded, { id: 'whirlwind', name: '旋風', damage: 5, hits: 4 });
+    const after = enemyTurn(guarded, { id: 'rain', name: '燼雨', damage: 5, hits: 4 });
     expect(after.player.currentHealth).toBe(state.player.currentHealth - 8);
-    expect(after.combatLog.map((e) => e.message)).toContain('碎石蠕蟲 使用旋風，造成 5×4 點傷害（12 點被格擋）');
+    expect(after.combatLog.map((e) => e.message)).toContain('燼蛆 使用燼雨，造成 5×4 點傷害（12 點被格擋）');
   });
 
-  test('敵人這回合施加的虛弱不會在同一回合結束時減少（原作 justApplied）', () => {
-    const licked = enemyTurn(combat(), { id: 'lick', name: '舔舐', weak: 1 });
-    expect(licked.player.weak).toBe(1);
-    const next = enemyTurn(reduce(licked, act(ACTION_TYPES.START_PLAYER_TURN)), { id: 'guard', name: '防禦', block: 1 });
+  test('龜裂讓玩家多受 40% 傷害；敵人這回合施加的悶熄不會在同一回合結束時減少', () => {
+    const cracked = combat();
+    const hit = enemyTurn({ ...cracked, player: { ...cracked.player, vulnerable: 1 } }, { id: 'hit', name: '打', damage: 10 });
+    expect(hit.player.currentHealth).toBe(cracked.player.currentHealth - 14);
+
+    const gummed = enemyTurn(combat(), { id: 'gum', name: '焦油糊', weak: 1 });
+    expect(gummed.player.weak).toBe(1);
+    const next = enemyTurn(reduce(gummed, act(ACTION_TYPES.START_PLAYER_TURN)), { id: 'guard', name: '防禦', block: 1 });
     expect(next.player.weak).toBe(0);
   });
 
-  test('焦油噴濺把一張焦油塞進棄牌堆；焦油打出後消耗', () => {
-    const spat = enemyTurn(combat(), { id: 'spit', name: '焦油噴濺', damage: 7, slimed: 1 });
-    const slimed = spat.discardPile.filter((c) => c.id === 'slimed');
-    expect(slimed).toHaveLength(1);
-    const ready = reduce(spat, act(ACTION_TYPES.START_PLAYER_TURN));
-    const used = playOnly({ ...ready, discardPile: ready.discardPile.filter((c) => c.id !== 'slimed'), drawPile: ready.drawPile.filter((c) => c.id !== 'slimed') }, slimed[0]);
-    expect(used.exhaustPile.map((c) => c.id)).toEqual(['slimed']);
-    expect(used.discardPile.some((c) => c.instanceId === slimed[0].instanceId)).toBe(false);
+  test('吐煤灰把一張煤灰塞進棄牌堆；煤灰無法打出', () => {
+    const spat = enemyTurn(combat(), { id: 'spit', name: '吐煤灰', damage: 6, soot: 1 });
+    const soot = spat.discardPile.filter((c) => c.id === 'soot');
+    expect(soot).toHaveLength(1);
+    expect(soot[0]).toMatchObject({ unplayable: true });
+    const ready = { ...reduce(spat, act(ACTION_TYPES.START_PLAYER_TURN)), hand: [soot[0]] };
+    expect(gameReducer(ready, act(ACTION_TYPES.PLAY_CARD, soot[0]))).toBe(ready);
   });
 
-  test('吸取靈魂讓玩家失去 1 點力量與敏捷', () => {
-    const after = enemyTurn(combat(), { id: 'siphon_soul', name: '吸取靈魂', playerStrength: -1, playerDexterity: -1 });
+  test('熔渣噴濺讓玩家失去 1 點熱度與沉著', () => {
+    const after = enemyTurn(combat(), { id: 'spray', name: '熔渣噴濺', damage: 6, playerStrength: -1, playerDexterity: -1 });
     expect(after.player).toMatchObject({ strength: -1, dexterity: -1 });
   });
 });
 
 describe('敵人被動', () => {
-  test('暴躁監工激怒：玩家每用一張技能，它獲得 2 點力量', () => {
-    const state = combat('ironclad', { id: 'gremlin_nob', enrage: 2 });
-    expect(playOnly(state, card('defend')).currentEnemy.strength).toBe(2);
-    expect(playOnly(state, card('strike')).currentEnemy.strength).toBe(0);
+  test('殼蟎血量第一次低於一半時硬化外殼，只觸發一次', () => {
+    const state = combat('hearthguard', { id: 'shell_mite', name: '殼蟎', maxHealth: 26, currentHealth: 26, hardShell: true, pinchDamage: 6 }, { relic: false });
+    const hit = playOnly(state, card('anvil_drop'));
+    expect(hit.currentEnemy).toMatchObject({ currentHealth: 16, hardShell: true });
+    const shelled = playOnly(hit, card('ember_strike'));
+    expect(shelled.currentEnemy).toMatchObject({ currentHealth: 26 - 10 - 9, block: SHELL_MITE_HARD_SHELL, hardShell: false });
+    const again = playOnly(shelled, card('ember_strike'));
+    expect(again.currentEnemy).toMatchObject({ block: 0, currentHealth: 6, hardShell: false });
   });
 
-  test('青銅門衛尖刺：玩家每用一張攻擊受到 3 點傷害（可被格擋）', () => {
-    const state = combat('ironclad', { id: 'guardian', mode: 'defensive', sharpHide: 3, damageTaken: 0, modeShiftThreshold: 40 });
-    expect(playOnly(state, card('strike')).player.currentHealth).toBe(state.player.currentHealth - 3);
-    const guarded = { ...state, player: { ...state.player, block: 5 } };
-    expect(playOnly(guarded, card('strike')).player).toMatchObject({ currentHealth: state.player.currentHealth, block: 2 });
+  test('風箱監工每回合鼓風加 2 熱度；一回合內受到 15 點以上傷害就被澆熄', () => {
+    const warden = { id: 'bellows_warden', name: '風箱監工', difficulty: 'elite', maxHealth: 80, currentHealth: 80, turnDamage: 0, strength: 0 };
+    const stoked = enemyTurn(combat('hearthguard', warden), { id: 'blast', name: '風箱噴焰', damage: 12 });
+    expect(stoked.currentEnemy).toMatchObject({ strength: 2, turnDamage: 0 });
+
+    const ready = { ...reduce(stoked, act(ACTION_TYPES.START_PLAYER_TURN)), player: { ...reduce(stoked, act(ACTION_TYPES.START_PLAYER_TURN)).player, relic: null } };
+    const once = playOnly(ready, card('smother_slam'));
+    expect(once.currentEnemy).toMatchObject({ strength: 2, turnDamage: 13 });
+    const doused = playOnly(once, card('ember_strike'));
+    expect(doused.currentEnemy.turnDamage).toBeGreaterThanOrEqual(BELLOWS_DOUSE_DAMAGE);
+    expect(doused.currentEnemy.strength).toBe(0);
   });
 
-  test('青銅門衛累積 30 傷害切換防禦形態，獲得 20 格擋，下一招是闔殼', () => {
-    const state = combat('ironclad', { id: 'guardian', name: '青銅門衛', maxHealth: 240, currentHealth: 240, mode: 'offensive', damageTaken: 25, modeShiftThreshold: 30, sharpHide: 0 });
-    const hit = playOnly(state, card('strike'));
-    expect(hit.currentEnemy).toMatchObject({ mode: 'defensive', block: 20, modeShiftThreshold: 40 });
-    expect(hit.currentEnemy.intent.id).toBe('close_up');
-  });
-
-  test('捲殼甲蟲第一次被攻擊時蜷縮獲得格擋，只觸發一次', () => {
-    const state = combat('ironclad', { id: 'louse', name: '捲殼甲蟲', curlUp: 5, biteDamage: 6 });
-    const curled = playOnly(state, card('strike'));
-    expect(curled.currentEnemy).toMatchObject({ block: 5, curlUp: 0, currentHealth: 34 });
-  });
-
-  test('沉眠石像被打到就醒來並暈眩一回合', () => {
-    const state = combat('ironclad', { id: 'lagavulin', name: '沉眠石像', asleep: true, idleTurns: 0, metallicize: 8, intent: { id: 'sleep', name: '沉睡' } });
-    const hit = playOnly(state, card('strike'));
-    expect(hit.currentEnemy).toMatchObject({ asleep: false, metallicize: 0 });
-    expect(hit.currentEnemy.intent.id).toBe('stun');
+  test('爐心巨像血量降到一半時熔毀，獲得格擋並換成熔毀循環', () => {
+    const heart = { id: 'furnace_heart', name: '爐心巨像', difficulty: 'boss', maxHealth: 170, currentHealth: 90, meltdown: false, step: 2 };
+    const hit = playOnly(combat('hearthguard', heart, { relic: false }), card('anvil_drop'));
+    expect(hit.currentEnemy).toMatchObject({ meltdown: true, step: 0, currentHealth: 80, block: FURNACE_MELTDOWN_BLOCK });
+    expect(hit.currentEnemy.intent.id).toBe('meltdown_slam');
   });
 });
 
-describe('雷珠與遺物', () => {
-  test('發條占星師有 3 個雷珠槽，裂紋星盤讓開局就有 1 顆雷珠；爐心騎士沒有槽', () => {
-    expect(start('defect').player).toMatchObject({ orbSlots: 3, orbs: ['lightning'] });
-    expect(start('ironclad').player).toMatchObject({ orbSlots: 0, orbs: [] });
+describe('遺物', () => {
+  test('鼓風爐心：每回合第一張攻擊牌多 5 點傷害', () => {
+    const first = playOnly(combat('hearthguard'), card('ember_strike'));
+    expect(first.currentEnemy.currentHealth).toBe(40 - 12);
+    expect(playOnly(first, card('ember_strike', 2)).currentEnemy.currentHealth).toBe(28 - 7);
   });
 
-  test('霧行斗篷讓霧刃旅人第一回合抽 7 張，之後回合抽 5 張', () => {
-    const state = start('silent');
-    expect(state.hand).toHaveLength(7);
-    expect(reduce(state, ...END_ROUND).hand).toHaveLength(5);
+  test('燼步節拍：本回合每打出第 3 張牌多抽 1 張', () => {
+    const state = combat('ashwalker');
+    const hand = [card('ash_dart', 1), card('ash_dart', 2), card('ash_dart', 3)];
+    const play = (s, c) => gameReducer(s, act(ACTION_TYPES.PLAY_CARD, c));
+    const two = reduce({ ...state, hand, energy: 3 }, act(ACTION_TYPES.PLAY_CARD, hand[0]), act(ACTION_TYPES.PLAY_CARD, hand[1]));
+    expect(two.hand).toHaveLength(1);
+    expect(play(two, hand[2]).hand).toHaveLength(1);
   });
 
-  test('餘燼爐心在勝利時回復 6 點生命，不超過上限', () => {
-    const state = combat('ironclad', { currentHealth: 1 });
-    const hurt = { ...state, player: { ...state.player, currentHealth: 50 } };
-    expect(playOnly(hurt, card('strike')).player.currentHealth).toBe(56);
-    const almost = { ...state, player: { ...state.player, currentHealth: 78 } };
-    expect(playOnly(almost, card('strike')).player.currentHealth).toBe(80);
-  });
-
-  test('雷珠被動在 END_TURN 擊殺敵人時進入勝利，之後的 ENEMY_ACTION 被忽略', () => {
-    const state = combat('defect', { currentHealth: 2 });
-    const won = gameReducer({ ...state, player: { ...state.player, orbs: ['lightning'] } }, act(ACTION_TYPES.END_TURN));
-    expect(won.gameState).toBe(GAME_STATE.VICTORY);
-    expect(won.currentEnemy.currentHealth).toBe(0);
-    expect(gameReducer(won, act(ACTION_TYPES.ENEMY_ACTION))).toBe(won);
-  });
-
-  test('雷珠彈造成 7 點傷害並凝聚雷珠', () => {
-    const next = playOnly(combat('defect'), card('ballLightning'));
-    expect(next.currentEnemy.currentHealth).toBe(33);
-    expect(next.player.orbs).toEqual(['lightning']);
+  test('黃銅壓力錶：開戰就有 3 點蒸汽壓，回合結束化為 3 點格擋', () => {
+    const state = start('steamwright');
+    expect(state.player.pressure).toBe(3);
+    expect(gameReducer(state, act(ACTION_TYPES.END_TURN)).player.block).toBe(3);
   });
 });
 
-describe('卡牌效果（數值對照原作）', () => {
+describe('卡牌效果', () => {
   test.each([
-    ['strike', 'ironclad', 6, {}],
-    ['bash', 'ironclad', 8, { vulnerable: 2 }],
-    ['anger', 'ironclad', 6, {}],
-    ['twinstrike', 'ironclad', 10, {}],
-    ['clothesline', 'ironclad', 12, { weak: 2 }],
-    ['neutralize', 'silent', 3, { weak: 1 }],
-    ['poisonedstab', 'silent', 6, { poison: 3 }],
-    ['suckerpunch', 'silent', 7, { weak: 1 }],
-    ['slice', 'silent', 6, {}],
-    ['daggerthrow', 'silent', 9, {}],
-    ['deadlypoison', 'silent', 0, { poison: 5 }],
-    ['beamcell', 'defect', 3, { vulnerable: 1 }]
+    ['ember_strike', 'hearthguard', 7, {}],
+    ['anvil_drop', 'hearthguard', 10, { vulnerable: 1 }],
+    ['hammer_rhythm', 'hearthguard', 9, {}],
+    ['smother_slam', 'hearthguard', 13, { weak: 1 }],
+    ['ash_dart', 'ashwalker', 3, { burn: 2 }],
+    ['cinder_prick', 'ashwalker', 5, { burn: 3 }],
+    ['choking_jab', 'ashwalker', 6, { weak: 2 }],
+    ['kindle', 'ashwalker', 0, { burn: 4 }],
+    ['quick_ember', 'ashwalker', 5, {}],
+    ['pressure_shot', 'steamwright', 8, {}],
+    ['rivet_burst', 'steamwright', 6, {}]
   ])('%s（%s）造成 %i 點傷害並施加 %j', (id, character, damage, statuses) => {
-    const next = playOnly(combat(character), card(id));
+    const next = playOnly(combat(character, {}, { relic: false }), card(id));
     expect(next.currentEnemy.currentHealth).toBe(40 - damage);
     expect(next.currentEnemy).toMatchObject(statuses);
   });
 
   test.each([
-    ['defend', 'ironclad', 5],
-    ['shrugitoff', 'ironclad', 8],
-    ['ironwave', 'ironclad', 5],
-    ['survivor', 'silent', 8],
-    ['dodge', 'silent', 4],
-    ['leap', 'defect', 9]
+    ['ward', 'hearthguard', 6],
+    ['anvil_drop', 'hearthguard', 3],
+    ['guard_swing', 'hearthguard', 4],
+    ['forge_wall', 'hearthguard', 14],
+    ['smoke_veil', 'ashwalker', 6],
+    ['ash_step', 'ashwalker', 5],
+    ['brass_plating', 'steamwright', 7],
+    ['stoke_boiler', 'steamwright', 3]
   ])('%s（%s）獲得 %i 點格擋', (id, character, block) => {
-    expect(playOnly(combat(character), card(id)).player.block).toBe(block);
+    expect(playOnly(combat(character, {}, { relic: false }), card(id)).player.block).toBe(block);
   });
 
-  test('雙刃連擊每段各自套用易傷並被格擋吸收', () => {
-    const next = playOnly(combat('ironclad', { vulnerable: 1, block: 4 }), card('twinstrike'));
-    expect(next.currentEnemy).toMatchObject({ block: 0, currentHealth: 40 - (7 + 7 - 4) });
+  test('多段攻擊每段各自套用龜裂並被格擋吸收', () => {
+    const next = playOnly(combat('hearthguard', { vulnerable: 1, block: 4 }, { relic: false }), card('hammer_rhythm'));
+    expect(next.currentEnemy).toMatchObject({ block: 0, currentHealth: 40 - (4 * 3 - 4) });
   });
 
-  test('憤怒把一張複製放進棄牌堆，instanceId 不重複', () => {
-    const next = playOnly(combat(), card('anger'));
-    expect(next.discardPile.filter((c) => c.id === 'anger')).toHaveLength(2);
-    expect(new Set(next.discardPile.map((c) => c.instanceId)).size).toBe(next.discardPile.length);
+  test('連打：本回合已出 2 張牌後多 4 點傷害', () => {
+    const state = combat('hearthguard', {}, { relic: false });
+    expect(playOnly(state, card('follow_through')).currentEnemy.currentHealth).toBe(36);
+    const warmed = { ...state, player: { ...state.player, cardsThisTurn: 2 } };
+    expect(playOnly(warmed, card('follow_through')).currentEnemy.currentHealth).toBe(32);
   });
 
-  test('肉體撞擊造成等同目前格擋的傷害', () => {
-    const state = combat();
-    const next = playOnly({ ...state, player: { ...state.player, block: 11 } }, card('bodyslam'));
+  test('壁壘衝鋒：先得 6 格擋，再造成等同目前格擋的傷害', () => {
+    const state = combat('hearthguard', {}, { relic: false });
+    const next = playOnly({ ...state, player: { ...state.player, block: 5 } }, card('bulwark_charge'));
+    expect(next.player.block).toBe(11);
     expect(next.currentEnemy.currentHealth).toBe(29);
   });
 
-  test('燃燒給 2 點力量、進消耗區不進棄牌堆，之後攻擊加上力量', () => {
-    const powered = playOnly(combat(), card('inflame'));
-    expect(powered.player.strength).toBe(2);
+  test('爐心鼓動給 3 點熱度、進消耗區不進棄牌堆，之後攻擊加上熱度', () => {
+    const powered = playOnly(combat('hearthguard', {}, { relic: false }), card('stoke_core'));
+    expect(powered.player.strength).toBe(3);
     expect(powered.discardPile).toHaveLength(0);
-    expect(powered.exhaustPile.map((c) => c.id)).toEqual(['inflame']);
-    expect(playOnly(powered, card('strike')).currentEnemy.currentHealth).toBe(32);
+    expect(powered.exhaustPile.map((c) => c.id)).toEqual(['stoke_core']);
+    expect(playOnly(powered, card('ember_strike')).currentEnemy.currentHealth).toBe(30);
   });
 
-  test('輕身術給 2 點敏捷，之後架盾多 2 點格擋', () => {
-    const footed = playOnly(combat('silent'), card('footwork'));
-    expect(footed.player.dexterity).toBe(2);
-    expect(playOnly(footed, card('defend')).player.block).toBe(7);
+  test('沉著架勢給 2 點沉著，之後護衛多 2 點格擋', () => {
+    const poised = playOnly(combat('ashwalker', {}, { relic: false }), card('poised_stance'));
+    expect(poised.player.dexterity).toBe(2);
+    expect(playOnly(poised, card('ward')).player.block).toBe(8);
   });
 
-  test('翻滾閃避本回合 4 格擋，下回合開始再得 4 格擋', () => {
-    const dodged = playOnly(combat('silent'), card('dodge'));
-    expect(dodged.player).toMatchObject({ block: 4, blockNextTurn: 4 });
-    const next = reduce(dodged, ...END_ROUND);
-    expect(next.player).toMatchObject({ block: 4, blockNextTurn: 0 });
+  test('灰步本回合 5 格擋，下回合開始再得 3 格擋', () => {
+    const stepped = playOnly(combat('ashwalker', {}, { relic: false }), card('ash_step'));
+    expect(stepped.player).toMatchObject({ block: 5, blockNextTurn: 3 });
+    const next = reduce(stepped, ...END_ROUND);
+    expect(next.player).toMatchObject({ block: 3, blockNextTurn: 0 });
   });
 
-  test('中毒在敵人回合開始時造成傷害（無視格擋）並減 1 層', () => {
-    const stabbed = playOnly(combat('silent'), card('poisonedstab'));
-    const after = enemyTurn({ ...stabbed, currentEnemy: { ...stabbed.currentEnemy, block: 20 } }, { id: 'guard', name: '防禦', block: 5 });
-    expect(after.currentEnemy).toMatchObject({ currentHealth: 34 - 3, poison: 2 });
+  test('灼燒在敵人回合開始時造成傷害（無視格擋），層數減半', () => {
+    const burned = playOnly(combat('ashwalker', {}, { relic: false }), card('kindle'));
+    const after = enemyTurn({ ...burned, currentEnemy: { ...burned.currentEnemy, block: 20 } }, { id: 'guard', name: '防禦', block: 5 });
+    expect(after.currentEnemy).toMatchObject({ currentHealth: 40 - 4, burn: 2 });
   });
 
-  test('中毒擊殺敵人時直接勝利，敵人不行動', () => {
-    const state = combat('silent', { currentHealth: 2, poison: 3 });
+  test('灼燒擊殺敵人時直接勝利，敵人不行動', () => {
+    const state = combat('ashwalker', { currentHealth: 2, burn: 3 });
     const won = enemyTurn(state, { id: 'hit', name: '打', damage: 50 });
     expect(won.gameState).toBe(GAME_STATE.VICTORY);
     expect(won.player.currentHealth).toBe(state.player.currentHealth);
   });
+
+  test('蒸汽壓上限 10；洩壓衝擊依蒸汽壓 ×3 造成傷害並歸零；安全閥依蒸汽壓 ×2 造成傷害且保留蒸汽壓', () => {
+    const state = combat('steamwright', {}, { relic: false });
+    const full = playOnly({ ...state, player: { ...state.player, pressure: 8 } }, card('overpressure'));
+    expect(full.player.pressure).toBe(10);
+    expect(full.exhaustPile.map((c) => c.id)).toEqual(['overpressure']);
+
+    const charged = { ...state, player: { ...state.player, pressure: 5 } };
+    const vented = playOnly(charged, card('vent_blast'));
+    expect(vented.currentEnemy.currentHealth).toBe(25);
+    expect(vented.player.pressure).toBe(0);
+    const valved = playOnly(charged, card('safety_valve'));
+    expect(valved.currentEnemy.currentHealth).toBe(30);
+    expect(valved.player.pressure).toBe(5);
+  });
 });
 
 describe('獎勵、樓層與歇腳處', () => {
-  const victory = (character = 'ironclad', seed = 1) => playOnly(combat(character, { currentHealth: 1 }, seed), card('strike'));
+  const victory = (character = 'hearthguard', seed = 1) => playOnly(combat(character, { currentHealth: 1 }, { seed }), card('ember_strike'));
 
-  test.each(['ironclad', 'silent', 'defect'])('%s 普通戰勝利得 10–20 金幣，3 張不重複的本角色非基本牌', (character) => {
+  test.each(['hearthguard', 'ashwalker', 'steamwright'])('%s 普通戰勝利得 12–18 金幣，3 張不重複的本角色非基本牌', (character) => {
     const won = victory(character);
-    expect(won.gold).toBeGreaterThanOrEqual(10);
-    expect(won.gold).toBeLessThanOrEqual(20);
+    expect(won.gold).toBeGreaterThanOrEqual(GOLD_RANGE.easy[0]);
+    expect(won.gold).toBeLessThanOrEqual(GOLD_RANGE.easy[1]);
     const pool = cardRewardPool(character);
     expect(won.reward.cardChoices).toHaveLength(Math.min(3, pool.length));
     expect(new Set(won.reward.cardChoices).size).toBe(won.reward.cardChoices.length);
@@ -346,7 +365,7 @@ describe('獎勵、樓層與歇腳處', () => {
     const won = victory();
     const choose = (state, id) => gameReducer(state, act(ACTION_TYPES.CHOOSE_REWARD_CARD, id));
     const [first, second] = won.reward.cardChoices;
-    expect(choose(won, 'strike')).toBe(won);
+    expect(choose(won, 'ember_strike')).toBe(won);
     const picked = choose(won, first);
     expect(picked.deck).toHaveLength(won.deck.length + 1);
     expect(picked.reward.pickedCardId).toBe(first);
@@ -356,50 +375,49 @@ describe('獎勵、樓層與歇腳處', () => {
     expect(gameReducer(fighting, act(ACTION_TYPES.CONTINUE_ADVENTURE))).toBe(fighting);
   });
 
-  test('繼續冒險：樓層 +1、保留生命值與金幣，重設格擋、力量、狀態與雷珠，牌組全部洗回抽牌堆', () => {
-    const won = victory('ironclad');
-    const hurt = { ...won, player: { ...won.player, currentHealth: 40, block: 7, strength: 2, dexterity: 1, weak: 1, vulnerable: 1, blockNextTurn: 3 } };
+  test('繼續冒險：樓層 +1、保留生命值與金幣，重設格擋、熱度、狀態與蒸汽壓，牌組全部洗回抽牌堆', () => {
+    const won = victory('hearthguard');
+    const hurt = { ...won, player: { ...won.player, currentHealth: 40, block: 7, strength: 2, dexterity: 1, weak: 1, vulnerable: 1, blockNextTurn: 3, pressure: 4 } };
     const next = gameReducer(hurt, act(ACTION_TYPES.CONTINUE_ADVENTURE));
     expect(next).toMatchObject({ gameState: GAME_STATE.COMBAT, floor: 2, gold: won.gold, reward: null, turn: 1, energy: 3, isPlayerTurn: true });
-    expect(next.player).toMatchObject({ currentHealth: 40, block: 0, strength: 0, dexterity: 0, weak: 0, vulnerable: 0, blockNextTurn: 0 });
-    expect(next.currentEnemy).toMatchObject({ difficulty: 'easy', poison: 0, strength: 0 });
+    expect(next.player).toMatchObject({ currentHealth: 40, block: 0, strength: 0, dexterity: 0, weak: 0, vulnerable: 0, blockNextTurn: 0, pressure: 0 });
+    expect(next.currentEnemy).toMatchObject({ difficulty: 'easy', burn: 0, strength: 0 });
     expect(next.hand.length + next.drawPile.length).toBe(won.deck.length);
     expect(next.discardPile).toHaveLength(0);
   });
 
-  test('樓層表：第 5 層精英、第 7 與 10 層歇腳處、第 11 層首領', () => {
+  test('樓層表：第 4 層精英、第 5 與 9 層歇腳處、第 11 層首領', () => {
     expect(FLOOR_PLAN).toHaveLength(11);
-    expect(FLOOR_PLAN[4]).toBe('elite');
-    expect(FLOOR_PLAN[6]).toBe('rest');
-    expect(FLOOR_PLAN[9]).toBe('rest');
+    expect(FLOOR_PLAN[3]).toBe('elite');
+    expect(FLOOR_PLAN[4]).toBe('rest');
+    expect(FLOOR_PLAN[8]).toBe('rest');
     expect(FLOOR_PLAN[10]).toBe('boss');
-    const atFour = { ...victory(), floor: 4 };
-    expect(gameReducer(atFour, act(ACTION_TYPES.CONTINUE_ADVENTURE)).currentEnemy.difficulty).toBe('elite');
+    const atThree = { ...victory(), floor: 3 };
+    expect(gameReducer(atThree, act(ACTION_TYPES.CONTINUE_ADVENTURE)).currentEnemy.difficulty).toBe('elite');
   });
 
-  test('歇腳處回復最大生命 30%（不超過上限）並進入下一層；只在歇腳處畫面有效', () => {
-    const won = { ...victory(), floor: 6 };
+  test('歇腳處回復最大生命 35%（不超過上限）並進入下一層；只在歇腳處畫面有效', () => {
+    const won = { ...victory(), floor: 4 };
     const camp = gameReducer({ ...won, player: { ...won.player, currentHealth: 30 } }, act(ACTION_TYPES.CONTINUE_ADVENTURE));
-    expect(camp).toMatchObject({ gameState: GAME_STATE.REST, floor: 7, currentEnemy: null });
-    expect(gameReducer(camp, act(ACTION_TYPES.PLAY_CARD, card('strike')))).toBe(camp);
+    expect(camp).toMatchObject({ gameState: GAME_STATE.REST, floor: 5, currentEnemy: null });
+    expect(gameReducer(camp, act(ACTION_TYPES.PLAY_CARD, card('ember_strike')))).toBe(camp);
     const rested = gameReducer(camp, act(ACTION_TYPES.REST));
-    expect(rested).toMatchObject({ gameState: GAME_STATE.COMBAT, floor: 8 });
-    expect(rested.player.currentHealth).toBe(30 + 24);
-    const full = gameReducer({ ...camp, player: { ...camp.player, currentHealth: 75 } }, act(ACTION_TYPES.REST));
-    expect(full.player.currentHealth).toBe(80);
+    expect(rested).toMatchObject({ gameState: GAME_STATE.COMBAT, floor: 6 });
+    expect(rested.player.currentHealth).toBe(30 + Math.floor(76 * REST_HEAL_RATIO));
+    const full = gameReducer({ ...camp, player: { ...camp.player, currentHealth: 70 } }, act(ACTION_TYPES.REST));
+    expect(full.player.currentHealth).toBe(76);
   });
 
-  test('第 10 層歇腳處後是首領；擊敗首領進入通關，沒有選卡，之後不能繼續', () => {
-    const won = { ...victory(), floor: 9 };
-    const camp = gameReducer(won, act(ACTION_TYPES.CONTINUE_ADVENTURE));
-    const boss = gameReducer(camp, act(ACTION_TYPES.REST));
+  test('第 10 層之後是首領；擊敗首領進入通關，沒有選卡，之後不能繼續', () => {
+    const won = { ...victory(), floor: 10 };
+    const boss = gameReducer(won, act(ACTION_TYPES.CONTINUE_ADVENTURE));
     expect(boss.floor).toBe(11);
-    expect(boss.currentEnemy).toMatchObject({ id: 'guardian', difficulty: 'boss' });
+    expect(boss.currentEnemy).toMatchObject({ id: 'furnace_heart', difficulty: 'boss' });
     const dying = { ...boss, currentEnemy: { ...boss.currentEnemy, currentHealth: 1, block: 0 } };
-    const cleared = playOnly(dying, card('strike'));
+    const cleared = playOnly(dying, card('ember_strike'));
     expect(cleared.gameState).toBe(GAME_STATE.CLEARED);
     expect(cleared.reward.cardChoices).toEqual([]);
-    expect(cleared.gold).toBeGreaterThanOrEqual(won.gold + 95);
+    expect(cleared.gold).toBeGreaterThanOrEqual(won.gold + GOLD_RANGE.boss[0]);
     expect(gameReducer(cleared, act(ACTION_TYPES.CONTINUE_ADVENTURE))).toBe(cleared);
   });
 
@@ -407,7 +425,7 @@ describe('獎勵、樓層與歇腳處', () => {
     const restarted = reduce(
       victory(),
       act(ACTION_TYPES.INIT_GAME),
-      act(ACTION_TYPES.SELECT_CHARACTER, 'silent'),
+      act(ACTION_TYPES.SELECT_CHARACTER, 'ashwalker'),
       act(ACTION_TYPES.START_GAME, { seed: 5 })
     );
     expect(restarted).toMatchObject({ floor: 1, gold: 0, reward: null, seed: 5 });

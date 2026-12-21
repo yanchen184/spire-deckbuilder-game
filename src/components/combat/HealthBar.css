@@ -74,7 +74,7 @@
   background: linear-gradient(to right, #7f0000, #c0392b);
 }
 
-@media (max-width: 480px) {
+@media (max-width: 768px) {
   .health-text {
     font-size: 1.15rem;
     line-height: 1.2;

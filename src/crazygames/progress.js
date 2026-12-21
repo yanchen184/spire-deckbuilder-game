@@ -1,11 +1,12 @@
 import { ACTION_TYPES, FLOOR_PLAN, GAME_STATE, gameReducer, initialState } from '../game/reducer';
+import { LEGACY_IDS, refreshNames } from '../game/refreshNames';
 
 export const PROGRESS_KEY = 'emberstair.progress.v1';
 export const RUN_KEY = 'emberstair.run.v1';
 
-export const HERO_ORDER = ['ironclad', 'silent', 'defect'];
+export const HERO_ORDER = ['hearthguard', 'ashwalker', 'steamwright'];
 /** 角色解鎖門檻：歷來最高抵達樓層。 */
-export const HERO_UNLOCK_FLOOR = { ironclad: 0, silent: 5, defect: 8 };
+export const HERO_UNLOCK_FLOOR = { hearthguard: 0, ashwalker: 5, steamwright: 8 };
 export const COLLECTOR_CARD_COUNT = 20;
 export const VETERAN_RUNS = 5;
 export const STREAK_GOAL = 3;
@@ -34,10 +35,12 @@ export const defaultProgress = () => ({
   elitesDefeated: 0,
   cardsSeen: [],
   achievements: [],
-  lastHero: 'ironclad',
+  lastHero: 'hearthguard',
   tutorialDone: false,
   daily: { lastDate: null, streak: 0, played: 0, bestDate: null, bestFloor: 0 },
 });
+
+const unique = (list) => [...new Set(list)];
 
 export const isHeroUnlocked = (progress, heroId) => progress.bestFloor >= (HERO_UNLOCK_FLOOR[heroId] ?? Infinity);
 
@@ -51,7 +54,8 @@ export const parseProgress = (raw) => {
     return {
       ...base,
       ...data,
-      cardsSeen: Array.isArray(data.cardsSeen) ? data.cardsSeen : [],
+      lastHero: LEGACY_IDS.characters[data.lastHero] ?? data.lastHero ?? base.lastHero,
+      cardsSeen: Array.isArray(data.cardsSeen) ? unique(data.cardsSeen.map((id) => LEGACY_IDS.cards[id] ?? id)) : [],
       achievements: Array.isArray(data.achievements) ? data.achievements : [],
       daily: { ...base.daily, ...(data.daily || {}) },
     };
@@ -66,8 +70,6 @@ export const awardAchievements = (progress) => {
   if (unlocked.length === 0) return { progress, unlocked };
   return { progress: { ...progress, achievements: [...progress.achievements, ...unlocked.map((a) => a.id)] }, unlocked };
 };
-
-const unique = (list) => [...new Set(list)];
 
 /**
  * 比對一局遊戲狀態的前後兩個快照，更新統計。
@@ -146,7 +148,7 @@ export const parseRun = (raw) => {
   try {
     const run = JSON.parse(raw);
     if (!run?.state || !isSavable(run.state) || !run.state.player) return null;
-    return { mode: run.mode === 'daily' ? 'daily' : 'normal', date: run.date ?? null, state: run.state };
+    return { mode: run.mode === 'daily' ? 'daily' : 'normal', date: run.date ?? null, state: refreshNames(run.state) };
   } catch {
     return null;
   }

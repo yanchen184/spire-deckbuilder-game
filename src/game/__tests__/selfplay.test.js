@@ -1,8 +1,9 @@
 import { playRun } from '../bots';
 import { summarize } from '../metrics';
 import { FLOOR_PLAN, GAME_STATE } from '../reducer';
+import { PRESSURE_CAP } from '../rules';
 
-const CHARACTERS = ['ironclad', 'silent', 'defect'];
+const CHARACTERS = ['hearthguard', 'ashwalker', 'steamwright'];
 const RUNS = 200;
 
 const ids = (cards) => cards.map((c) => c.instanceId);
@@ -14,8 +15,8 @@ const violation = (s, previous) => {
   if (s.energy < 0) return `能量 ${s.energy}`;
   if (s.gold < 0 || (previous && s.gold < previous.gold)) return `金幣 ${previous?.gold} → ${s.gold}`;
   if (s.floor < 1 || s.floor > FLOOR_PLAN.length) return `樓層 ${s.floor}`;
-  if ((player.orbs ?? []).length > (player.orbSlots ?? 0)) return `雷珠 ${(player.orbs ?? []).length} 超過 ${player.orbSlots} 格`;
-  // 力量可為負：沉眠石像的「靈魂吸取」會降低玩家力量，與原作相同。
+  if ((player.pressure ?? 0) < 0 || (player.pressure ?? 0) > PRESSURE_CAP) return `蒸汽壓 ${player.pressure} 超出 0–${PRESSURE_CAP}`;
+  // 熱度與沉著可為負：熔渣巨像的熔渣噴濺會降低玩家熱度與沉著。
   if (['block', 'vulnerable', 'weak'].some((k) => (player[k] ?? 0) < 0)) return '玩家格擋或減益層數為負';
   if (s.gameState !== GAME_STATE.COMBAT) return null;
   if (enemy.currentHealth > enemy.maxHealth || enemy.block < 0) return `敵人 ${enemy.currentHealth}/${enemy.maxHealth} 格擋 ${enemy.block}`;

@@ -4,6 +4,7 @@ import { charactersData } from '../../data/characters';
 import { RELICS } from '../../game/relics';
 import { tr } from '../../i18n';
 import { charDesc, charName, relicName } from '../../i18n/text';
+import Portrait from '../art/Portrait';
 import './StartScreen.css';
 
 const StartScreen = () => {
@@ -37,17 +38,7 @@ const StartScreen = () => {
             onClick={() => handleCharacterSelect(character.id)}
           >
             <div className="character-image">
-              {/* 暫時使用顏色框代替圖片 */}
-              <div 
-                className="character-placeholder"
-                style={{ 
-                  backgroundColor: 
-                    character.id === 'ironclad' ? '#e74c3c' :
-                    character.id === 'silent' ? '#2ecc71' : '#3498db'
-                }}
-              >
-                {charName(character).substring(0, 1)}
-              </div>
+              <Portrait kind="heroes" id={character.id} label={charName(character)} color={character.color} className="character-placeholder" />
             </div>
             <div className="character-info">
               <h3>{charName(character)}</h3>

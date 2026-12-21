@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { useGameContext } from '../../contexts/GameContext';
 import PlayerStats from '../combat/PlayerStats';
 import EnemyStats from '../combat/EnemyStats';
@@ -9,9 +9,12 @@ import EnergyDisplay from '../combat/EnergyDisplay';
 import { FLOOR_PLAN } from '../../game/reducer';
 import { tr } from '../../i18n';
 import { Extras } from '../../contexts/ExtrasContext';
+import FloatingNumbers from '../combat/fx/FloatingNumbers';
+import useCombatFx from '../combat/fx/useCombatFx';
+import { flyCard } from '../combat/fx/motion';
 import './CombatScreen.css';
 
-const CombatScreen = () => {
+const CombatScreen = ({ finale = null }) => {
   const { 
     player, 
     currentEnemy, 
@@ -26,6 +29,10 @@ const CombatScreen = () => {
     playCard,
     endTurn
   } = useGameContext();
+  const playerRef = useRef(null);
+  const enemyRef = useRef(null);
+  const pressedCard = useRef(null);
+  const { floats } = useCombatFx(player, currentEnemy, { player: playerRef, enemy: enemyRef });
 
   // 確保數據載入
   if (!player || !currentEnemy) {
@@ -34,19 +41,20 @@ const CombatScreen = () => {
 
   // 處理卡牌點擊
   const handleCardPlay = (card) => {
-    if (!isPlayerTurn || energy < card.energy) return;
+    if (finale || !isPlayerTurn || energy < card.energy) return;
+    flyCard(pressedCard.current, card.type === 'attack' ? enemyRef.current : playerRef.current);
     playCard(card);
   };
 
   // 處理結束回合
   const handleEndTurn = () => {
-    if (isPlayerTurn) {
+    if (isPlayerTurn && !finale) {
       endTurn();
     }
   };
 
   return (
-    <div className="combat-screen">
+    <div className={`combat-screen${finale ? ` finale finale-${finale}` : ''}`}>
       <div className="combat-header">
         <div className="turn-info">
           <span className="turn-label">{tr('當前回合: ', 'Turn: ')}</span>
@@ -60,12 +68,14 @@ const CombatScreen = () => {
       </div>
 
       <div className="battlefield">
-        <div className="player-area">
+        <div className="player-area" ref={playerRef}>
           <PlayerStats player={player} />
+          <FloatingNumbers floats={floats} side="player" />
         </div>
         
-        <div className="enemy-area">
+        <div className="enemy-area" ref={enemyRef}>
           <EnemyStats enemy={currentEnemy} player={player} />
+          <FloatingNumbers floats={floats} side="enemy" />
         </div>
       </div>
       
@@ -80,12 +90,12 @@ const CombatScreen = () => {
           {piles.exhaust > 0 && <span className="pile exhaust" title={tr('消耗堆', 'Exhaust pile')}>{tr('消耗', 'Exhaust')} {piles.exhaust}</span>}
         </div>
 
-        <div className="hand-container">
-          <Hand cards={hand} onCardPlay={handleCardPlay} energy={energy} />
+        <div className="hand-container" onPointerDownCapture={(e) => { pressedCard.current = e.target.closest('.card'); }}>
+          <Hand cards={hand} onCardPlay={handleCardPlay} energy={energy} locked={Boolean(finale)} />
         </div>
         
         <div className="actions-container">
-          <EndTurnButton onClick={handleEndTurn} disabled={!isPlayerTurn} />
+          <EndTurnButton onClick={handleEndTurn} disabled={!isPlayerTurn || Boolean(finale)} />
         </div>
       </div>
       <Extras at="combat" />

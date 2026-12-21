@@ -55,7 +55,7 @@
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 768px) {
   .hand {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));

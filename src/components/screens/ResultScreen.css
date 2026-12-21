@@ -47,12 +47,14 @@
 .character-stats {
   background-color: rgba(0, 0, 0, 0.2);
   padding: 15px;
+  margin-bottom: 24px;
   border-radius: var(--border-radius);
 }
 
 .stat-row {
   display: flex;
   justify-content: space-between;
+  gap: 24px;
   padding: 8px 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
@@ -67,6 +69,7 @@
 
 .stat-value {
   color: var(--text-color);
+  text-align: right;
 }
 
 .rewards-section {

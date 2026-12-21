@@ -1,13 +1,12 @@
 import { ACTION_TYPES, GAME_STATE, gameReducer, initialState } from './reducer.js';
-import { attackDamage, blockAmount } from './rules.js';
+import { attackDamage, blockAmount, PRESSURE_CAP } from './rules.js';
+import { baseDamage } from './cardEffects.js';
 import { createRng } from './rng.js';
-import { cardsData } from '../data/cards.js';
-
-const cardById = (id) => cardsData.find((c) => c.id === id);
+import { cardById } from '../data/cards.js';
 
 /**
  * 無頭自我對戰用的兩種玩家：
- * - strong：看敵人意圖決定先擋還是先打，避開激怒時出技能，挑獎勵依稀有度。
+ * - strong：看敵人意圖決定先擋還是先打，先上龜裂，挑獎勵依稀有度。
  * - weak：隨機出得起的牌，隨機挑獎勵。
  * 兩者都只讀玩家看得到的資訊（手牌、能量、敵人意圖與狀態），不讀抽牌堆順序或亂數狀態。
  */
@@ -20,26 +19,30 @@ const incomingDamage = (state) => {
 
 const cardDamage = (card, state) => {
   if (card.type !== 'attack') return 0;
-  const base = card.effect === 'dynamic' ? state.player[card.dynamicStat] ?? 0 : card.value;
-  return attackDamage(base, state.player, state.currentEnemy);
+  return attackDamage(baseDamage(card, state.player), state.player, state.currentEnemy) * (card.hits ?? 1);
 };
 
-const cardBlock = (card, state) => (card.effect === 'block' ? blockAmount(card.value, state.player) : 0);
+const cardBlock = (card, state) => (card.block ? blockAmount(card.block, state.player) : 0);
+
+const canPlay = (card, state) => !card.unplayable && card.energy <= state.energy;
 
 const scoreCard = (card, state) => {
   const enemy = state.currentEnemy;
   const need = incomingDamage(state) - state.player.block;
-  const lethal = cardDamage(card, state) >= enemy.currentHealth + enemy.block;
-  if (lethal) return 1000;
-  if (card.type === 'status') return 1;
+  const damage = cardDamage(card, state);
+  if (damage >= enemy.currentHealth + enemy.block) return 1000;
   if (card.type === 'power') return 120;
-  if (card.type === 'skill' && enemy.enrage > 0 && need < 10) return -1;
-  if (card.effect === 'vulnerable' && !(enemy.vulnerable > 0)) return 110;
-  if (card.effect === 'block') return need > 0 ? 60 + Math.min(need, cardBlock(card, state)) : 2;
-  if (card.effect === 'channel' && card.type === 'skill') return 45;
-  if (card.effect === 'evoke') return (state.player.orbs ?? []).length > 0 ? 55 : -1;
-  if (card.effect === 'dynamic') return state.player.block > 0 ? 30 + cardDamage(card, state) : -1;
-  return 30 + cardDamage(card, state) + (card.energy === 0 ? 20 : 0);
+  if (card.cracked && !(enemy.vulnerable > 0)) return 110 + damage;
+  if (card.ventPressure) return (state.player.pressure ?? 0) >= 4 ? 40 + damage : -1;
+  if (card.blockAsDamage) return state.player.block > 0 ? 30 + damage : -1;
+  const block = cardBlock(card, state);
+  if (block > 0 && damage === 0) return need > 0 ? 60 + Math.min(need, block) : 5 + (card.draw ?? 0) * 10;
+  const pressureGain = Math.min(card.pressure ?? 0, PRESSURE_CAP - (state.player.pressure ?? 0));
+  if (card.type === 'skill') {
+    const value = (card.burn ?? 0) * 3 + pressureGain * 4 + (card.draw ?? 0) * 8;
+    return value > 0 ? 35 + value : -1;
+  }
+  return 30 + damage + Math.min(Math.max(need, 0), block) + (card.energy === 0 ? 20 : 0);
 };
 
 const RARITY_RANK = { rare: 3, uncommon: 2, common: 1, basic: 0 };
@@ -47,7 +50,7 @@ const RARITY_RANK = { rare: 3, uncommon: 2, common: 1, basic: 0 };
 export const strong = {
   chooseCard: (state) => {
     const options = state.hand
-      .filter((card) => card.energy <= state.energy)
+      .filter((card) => canPlay(card, state))
       .map((card) => ({ card, score: scoreCard(card, state) }))
       .filter((o) => o.score > 0)
       .sort((a, b) => b.score - a.score);
@@ -58,7 +61,7 @@ export const strong = {
 
 const makeWeak = (rng) => ({
   chooseCard: (state) => {
-    const playable = state.hand.filter((card) => card.energy <= state.energy);
+    const playable = state.hand.filter((card) => canPlay(card, state));
     if (playable.length === 0 || rng.chance(0.15)) return null;
     return rng.pick(playable);
   },

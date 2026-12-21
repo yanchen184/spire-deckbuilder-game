@@ -1,9 +1,8 @@
 import { charactersData } from '../data/characters.js';
 import { cardsData } from '../data/cards.js';
 import { enemiesByDifficulty } from '../data/enemies.js';
-import { HAND_SIZE, MAX_ENERGY, absorbDamage, attackDamage, tickDebuffs } from './rules.js';
-import { channelOrb, triggerPassives } from './orbs.js';
-import { applyCard, triggerPoison } from './cardEffects.js';
+import { BANKED_ENERGY_CAP, HAND_SIZE, MAX_ENERGY, absorbDamage, attackDamage, tickDebuffs } from './rules.js';
+import { applyCard, pressureToBlock, triggerBurn } from './cardEffects.js';
 import { createReward } from './rewards.js';
 import { createRng, randomSeed } from './rng.js';
 import { afterMove, reactToHpLoss, rollIntent, spawnEnemy } from './enemyMoves.js';
@@ -37,10 +36,10 @@ export const ACTION_TYPES = {
   REVIVE: 'REVIVE'
 };
 
-/** 一局十一層：普通戰鬥為主，第 5 層精英、第 7 與 10 層歇腳處、第 11 層首領。 */
-export const FLOOR_PLAN = ['easy', 'easy', 'easy', 'easy', 'elite', 'easy', 'rest', 'easy', 'easy', 'rest', 'boss'];
-export const REST_HEAL_RATIO = 0.3;
-export const REST_BONUS_HEAL_RATIO = 0.6;
+/** 一局十一層：三場普通戰後第 4 層精英、第 5 與 9 層歇腳處、第 11 層首領。 */
+export const FLOOR_PLAN = ['easy', 'easy', 'easy', 'elite', 'rest', 'easy', 'easy', 'easy', 'rest', 'easy', 'boss'];
+export const REST_HEAL_RATIO = 0.35;
+export const REST_BONUS_HEAL_RATIO = 0.7;
 export const REVIVE_HEALTH_RATIO = 0.5;
 
 export const initialState = {
@@ -53,6 +52,7 @@ export const initialState = {
   selectedCharacterId: null,
   energy: 0,
   maxEnergy: MAX_ENERGY,
+  bankedEnergy: 0,
   deck: [],
   hand: [],
   drawPile: [],
@@ -134,8 +134,9 @@ const selectCharacter = (state, characterId) => {
       strength: 0,
       dexterity: 0,
       blockNextTurn: 0,
-      orbSlots: character.orbSlots ?? 0,
-      orbs: []
+      pressure: 0,
+      cardsThisTurn: 0,
+      attacksThisTurn: 0
     },
     deck: cards,
     nextCardId
@@ -144,7 +145,10 @@ const selectCharacter = (state, characterId) => {
 
 const COMBAT_LABEL = { easy: ['戰鬥', 'Combat'], elite: ['精英戰', 'Elite combat'], boss: ['首領戰', 'Boss combat'] };
 
-// 每場戰鬥重設格擋、狀態、力量、敏捷與雷珠；生命值沿用上一場。
+/** 每回合開始時歸零的玩家計數。 */
+const TURN_COUNTERS = { cardsThisTurn: 0, attacksThisTurn: 0 };
+
+// 每場戰鬥重設格擋、狀態、熱度、沉著與蒸汽壓；生命值沿用上一場。
 const startCombat = (state, floor, difficulty) => {
   const setup = withRng(state, (rng) => {
     const pool = enemiesByDifficulty(difficulty);
@@ -153,7 +157,17 @@ const startCombat = (state, floor, difficulty) => {
     return {
       ...state,
       gameState: GAME_STATE.COMBAT,
-      player: { ...state.player, block: 0, vulnerable: 0, weak: 0, strength: 0, dexterity: 0, blockNextTurn: 0, orbs: [] },
+      player: {
+        ...state.player,
+        ...TURN_COUNTERS,
+        block: 0,
+        vulnerable: 0,
+        weak: 0,
+        strength: 0,
+        dexterity: 0,
+        blockNextTurn: 0,
+        pressure: relicOf(state.player)?.startPressure ?? 0
+      },
       currentEnemy: spawnEnemy(data, rng),
       lastEnemyId: data.id,
       drawPile: rng.shuffle(state.deck),
@@ -161,6 +175,7 @@ const startCombat = (state, floor, difficulty) => {
       discardPile: [],
       exhaustPile: [],
       energy: state.maxEnergy,
+      bankedEnergy: 0,
       turn: 1,
       isPlayerTurn: true,
       floor,
@@ -170,10 +185,11 @@ const startCombat = (state, floor, difficulty) => {
   });
 
   const relic = relicOf(setup.player);
-  let combat = { player: setup.player, enemy: setup.currentEnemy, messages: [tr(`第 ${floor} 層${COMBAT_LABEL[difficulty][0]}開始！對戰 ${setup.currentEnemy.name}`, `Floor ${floor}: ${COMBAT_LABEL[difficulty][1]} vs ${enemyName(setup.currentEnemy)}!`)] };
-  if (relic?.channelOnStart) combat = channelOrb(combat, relic.channelOnStart);
-  const drawn = drawCards({ ...setup, player: combat.player, currentEnemy: combat.enemy }, HAND_SIZE + (relic?.firstTurnDraw ?? 0));
-  return appendLog(drawn, relic?.firstTurnDraw ? [...combat.messages, tr(`${relic.name}：多抽 ${relic.firstTurnDraw} 張牌`, `${relicName(relic)}: draw ${relic.firstTurnDraw} extra cards`)] : combat.messages);
+  const messages = [tr(`第 ${floor} 層${COMBAT_LABEL[difficulty][0]}開始！對戰 ${setup.currentEnemy.name}`, `Floor ${floor}: ${COMBAT_LABEL[difficulty][1]} vs ${enemyName(setup.currentEnemy)}!`)];
+  const relicMessage = relic?.startPressure
+    ? [tr(`${relic.name}：蒸汽壓 ${relic.startPressure}`, `${relicName(relic)}: start with ${relic.startPressure} Pressure`)]
+    : [];
+  return appendLog(drawCards(setup, HAND_SIZE), [...messages, ...relicMessage]);
 };
 
 const startFloor = (state, floor) => {
@@ -201,12 +217,8 @@ const startGame = (state, payload) => {
 
 const finishCombat = (state, messages) => withRng(state, (rng) => {
   const enemy = state.currentEnemy;
-  const relic = relicOf(state.player);
-  const heal = relic?.healOnVictory ?? 0;
-  const healed = Math.min(state.player.maxHealth, state.player.currentHealth + heal) - state.player.currentHealth;
-  const player = { ...state.player, currentHealth: state.player.currentHealth + healed, block: 0, orbs: [] };
+  const player = { ...state.player, block: 0, pressure: 0 };
   const reward = createReward(rng, player.id, enemy.difficulty);
-  const relicMessage = healed > 0 ? [tr(`${relic.name}：回復 ${healed} 點生命`, `${relicName(relic)}: healed ${healed} HP`)] : [];
   const cleared = enemy.difficulty === 'boss';
   return appendLog({
     ...state,
@@ -215,7 +227,7 @@ const finishCombat = (state, messages) => withRng(state, (rng) => {
     gold: state.gold + reward.gold,
     reward: cleared ? { ...reward, cardChoices: [] } : reward,
     isPlayerTurn: true
-  }, [...messages, tr(`戰鬥勝利！擊敗了 ${enemy.name}`, `Victory! Defeated ${enemyName(enemy)}`), ...relicMessage, ...(cleared ? [tr('你登上了長階頂端！', 'You reached the top of the stair!')] : [])]);
+  }, [...messages, tr(`戰鬥勝利！擊敗了 ${enemy.name}`, `Victory! Defeated ${enemyName(enemy)}`), ...(cleared ? [tr('你登上了長階頂端！', 'You reached the top of the stair!')] : [])]);
 });
 
 /** 一個動作結束後判定勝負：敵人倒下就結算，玩家倒下就結束這局。 */
@@ -225,61 +237,57 @@ const settle = (next, messages) => {
   return next.player.currentHealth <= 0 ? { ...logged, gameState: GAME_STATE.GAME_OVER } : logged;
 };
 
-const enemyReactsToCard = (player, before, enemy, card) => {
-  const reaction = reactToHpLoss(before, enemy, { isAttack: card.type === 'attack' });
-  let nextEnemy = reaction.enemy;
-  let nextPlayer = player;
-  const messages = [...reaction.messages];
-  if (card.type === 'skill' && nextEnemy.enrage > 0) {
-    nextEnemy = { ...nextEnemy, strength: nextEnemy.strength + nextEnemy.enrage };
-    messages.push(tr(`${nextEnemy.name} 被激怒，獲得 ${nextEnemy.enrage} 點力量`, `${enemyName(nextEnemy)} is enraged and gains ${nextEnemy.enrage} Strength`));
-  }
-  if (card.type === 'attack' && nextEnemy.sharpHide > 0 && nextEnemy.currentHealth > 0) {
-    nextPlayer = absorbDamage(nextPlayer, nextEnemy.sharpHide);
-    messages.push(tr(`尖刺反彈 ${nextEnemy.sharpHide} 點傷害`, `Spikes deal ${nextEnemy.sharpHide} damage back`));
-  }
-  return { player: nextPlayer, enemy: nextEnemy, messages };
+/** 燼步節拍：本回合每打出第 N 張牌多抽 1 張。 */
+const relicDraw = (player) => {
+  const every = relicOf(player)?.drawEveryNthCard;
+  return every && player.cardsThisTurn % every === 0 ? 1 : 0;
 };
 
 const playCard = (state, card) => {
-  if (!inCombat(state) || !state.isPlayerTurn || !card) return state;
+  if (!inCombat(state) || !state.isPlayerTurn || !card || card.unplayable) return state;
   if (!state.hand.some((c) => c.instanceId === card.instanceId)) return state;
   if (state.energy < card.energy) return state;
 
   const used = applyCard(state.player, state.currentEnemy, card);
-  const reacted = enemyReactsToCard(used.player, state.currentEnemy, used.enemy, card);
-  const copy = card.effect === 'copy' ? newCards(state, [card.id]) : { cards: [], nextCardId: state.nextCardId };
+  const reacted = reactToHpLoss(state.currentEnemy, used.enemy);
   const removed = card.type === 'power' || card.exhaust;
   const next = {
     ...state,
-    nextCardId: copy.nextCardId,
-    player: reacted.player,
+    player: used.player,
     currentEnemy: reacted.enemy,
     hand: state.hand.filter((c) => c.instanceId !== card.instanceId),
     energy: state.energy - card.energy,
-    discardPile: removed ? [...state.discardPile, ...copy.cards] : [...state.discardPile, card, ...copy.cards],
+    discardPile: removed ? state.discardPile : [...state.discardPile, card],
     exhaustPile: removed ? [...state.exhaustPile, card] : state.exhaustPile
   };
-  return settle(next, [...used.messages, ...reacted.messages]);
+  const relic = relicOf(used.player);
+  const bonus = relicDraw(used.player);
+  const bonusMessages = bonus > 0 ? [tr(`${relic.name}：抽 1 張牌`, `${relicName(relic)}: draw 1 card`)] : [];
+  const drawCount = (used.draw ?? 0) + bonus;
+  const drawn = drawCount > 0 && reacted.enemy.currentHealth > 0 ? drawCards(next, drawCount) : next;
+  return settle(drawn, [...used.messages, ...reacted.messages, ...bonusMessages]);
 };
 
 const endTurn = (state) => {
   if (!inCombat(state) || !state.isPlayerTurn) return state;
-  const passives = triggerPassives({ player: state.player, enemy: state.currentEnemy, messages: [tr('玩家結束回合', 'You end your turn')] });
-  const reaction = reactToHpLoss(state.currentEnemy, passives.enemy, { isAttack: false });
+  const pressured = pressureToBlock(state.player);
+  const banked = Math.min(state.energy, BANKED_ENERGY_CAP);
+  const bankMessages = banked > 0
+    ? [tr(`保留 ${banked} 點能量到下回合`, `Banked ${banked} energy for next turn`)]
+    : [];
   return settle({
     ...state,
-    player: passives.player,
-    currentEnemy: reaction.enemy,
+    player: pressured.player,
+    bankedEnergy: banked,
     isPlayerTurn: false,
     hand: [],
     discardPile: [...state.discardPile, ...state.hand]
-  }, [...passives.messages, ...reaction.messages]);
+  }, [tr('玩家結束回合', 'You end your turn'), ...pressured.messages, ...bankMessages]);
 };
 
-const STATUS_LABEL = { weak: ['虛弱', 'Weak'], vulnerable: ['易傷', 'Vulnerable'] };
+const STATUS_LABEL = { weak: ['悶熄', 'Smothered'], vulnerable: ['龜裂', 'Cracked'] };
 
-/** 執行敵人意圖，回傳 { player, enemy, messages, slimed }。 */
+/** 執行敵人意圖，回傳 { player, enemy, messages, soot }。 */
 export const resolveIntent = (player, enemy) => {
   const intent = enemy.intent ?? {};
   let p = player;
@@ -299,10 +307,6 @@ export const resolveIntent = (player, enemy) => {
       `${e.name} 使用${intent.name}，造成 ${total} 點傷害${blocked > 0 ? `（${blocked} 點被格擋）` : ''}`,
       `${enemyName(e)} uses ${moveName(e, intent)} for ${total} damage${blocked > 0 ? ` (${blocked} blocked)` : ''}`
     ));
-  } else if (intent.id === 'sleep') {
-    messages.push(tr(`${e.name} 正在沉睡`, `${enemyName(e)} is asleep`));
-  } else if (intent.id === 'stun') {
-    messages.push(tr(`${e.name} 暈眩中，無法行動`, `${enemyName(e)} is dazed and cannot act`));
   } else {
     messages.push(tr(`${e.name} 使用${intent.name}`, `${enemyName(e)} uses ${moveName(e, intent)}`));
   }
@@ -313,19 +317,7 @@ export const resolveIntent = (player, enemy) => {
   }
   if (intent.strength) {
     e = { ...e, strength: e.strength + intent.strength };
-    messages.push(tr(`${e.name} 獲得 ${intent.strength} 點力量`, `${enemyName(e)} gains ${intent.strength} Strength`));
-  }
-  if (intent.ritual) {
-    e = { ...e, ritual: (e.ritual ?? 0) + intent.ritual };
-    messages.push(tr(`${e.name} 獲得禱言：每回合結束獲得 ${intent.ritual} 點力量`, `${enemyName(e)} gains Prayer: +${intent.ritual} Strength at the end of each turn`));
-  }
-  if (intent.enrage) {
-    e = { ...e, enrage: intent.enrage };
-    messages.push(tr(`${e.name} 進入激怒：你每使用一張技能，它獲得 ${intent.enrage} 點力量`, `${enemyName(e)} becomes enraged: +${intent.enrage} Strength whenever you play a Skill`));
-  }
-  if (intent.sharpHide) {
-    e = { ...e, sharpHide: intent.sharpHide };
-    messages.push(tr(`${e.name} 長出尖刺：你每使用一張攻擊，受到 ${intent.sharpHide} 點傷害`, `${enemyName(e)} grows spikes: you take ${intent.sharpHide} damage whenever you play an Attack`));
+    messages.push(tr(`${e.name} 獲得 ${intent.strength} 點熱度`, `${enemyName(e)} gains ${intent.strength} Heat`));
   }
   ['weak', 'vulnerable'].forEach((key) => {
     if (!intent[key]) return;
@@ -334,57 +326,43 @@ export const resolveIntent = (player, enemy) => {
   });
   if (intent.playerStrength) {
     p = { ...p, strength: p.strength + intent.playerStrength };
-    messages.push(tr(`玩家失去 ${-intent.playerStrength} 點力量`, `You lose ${-intent.playerStrength} Strength`));
+    messages.push(tr(`玩家失去 ${-intent.playerStrength} 點熱度`, `You lose ${-intent.playerStrength} Heat`));
   }
   if (intent.playerDexterity) {
     p = { ...p, dexterity: p.dexterity + intent.playerDexterity };
-    messages.push(tr(`玩家失去 ${-intent.playerDexterity} 點敏捷`, `You lose ${-intent.playerDexterity} Dexterity`));
+    messages.push(tr(`玩家失去 ${-intent.playerDexterity} 點沉著`, `You lose ${-intent.playerDexterity} Poise`));
   }
-  if (intent.slimed) messages.push(tr(`${intent.slimed} 張焦油被塞進你的棄牌堆`, `${intent.slimed} Tar added to your discard pile`));
+  if (intent.soot) messages.push(tr(`${intent.soot} 張煤灰被塞進你的棄牌堆`, `${intent.soot} Soot added to your discard pile`));
 
-  return { player: p, enemy: e, messages, slimed: intent.slimed ?? 0 };
+  return { player: p, enemy: e, messages, soot: intent.soot ?? 0 };
 };
 
-/** 回合結束時減少 1 層虛弱與易傷；本回合由敵人剛施加的那一次不算（原作 justApplied）。 */
+/** 回合結束時減少 1 層悶熄與龜裂；本回合由敵人剛施加的那一次不算。 */
 const tickPlayerDebuffs = (before, after) => ({
   ...after,
   weak: before.weak > 0 ? Math.max(0, after.weak - 1) : after.weak,
   vulnerable: before.vulnerable > 0 ? Math.max(0, after.vulnerable - 1) : after.vulnerable
 });
 
-const enemyTurnEnd = (enemy, intent) => {
-  let next = enemy;
-  const messages = [];
-  if (next.asleep && next.metallicize > 0) {
-    next = { ...next, block: next.block + next.metallicize };
-    messages.push(tr(`${next.name} 的石甲：獲得 ${next.metallicize} 點格擋`, `${enemyName(next)}'s stone armor: +${next.metallicize} Block`));
-  }
-  if (next.ritual > 0 && intent.id !== 'incantation') {
-    next = { ...next, strength: next.strength + next.ritual };
-    messages.push(tr(`${next.name} 的禱言：獲得 ${next.ritual} 點力量`, `${enemyName(next)}'s prayer: +${next.ritual} Strength`));
-  }
-  return { enemy: tickDebuffs(next), messages };
-};
-
 const enemyAction = (state) => {
   if (!inCombat(state) || state.isPlayerTurn) return state;
   const unblocked = { ...state.currentEnemy, block: 0 };
-  const poisoned = triggerPoison(unblocked);
-  const woken = reactToHpLoss(unblocked, poisoned.enemy, { isAttack: false });
-  if (woken.enemy.currentHealth <= 0) {
-    return settle({ ...state, currentEnemy: woken.enemy }, poisoned.messages);
+  const burned = triggerBurn(unblocked);
+  const reacted = reactToHpLoss(unblocked, burned.enemy);
+  if (reacted.enemy.currentHealth <= 0) {
+    return settle({ ...state, currentEnemy: reacted.enemy }, burned.messages);
   }
-  const acted = resolveIntent(state.player, woken.enemy);
-  const ended = enemyTurnEnd(afterMove(acted.enemy), woken.enemy.intent ?? {});
-  const slimed = newCards(state, Array(acted.slimed).fill('slimed'));
+  const acted = resolveIntent(state.player, reacted.enemy);
+  const ended = afterMove(acted.enemy);
+  const soot = newCards(state, Array(acted.soot).fill('soot'));
   const player = tickPlayerDebuffs(state.player, acted.player);
   const next = appendLog({
     ...state,
-    nextCardId: slimed.nextCardId,
+    nextCardId: soot.nextCardId,
     player,
-    currentEnemy: ended.enemy,
-    discardPile: [...state.discardPile, ...slimed.cards]
-  }, [...poisoned.messages, ...woken.messages, ...acted.messages, ...ended.messages]);
+    currentEnemy: tickDebuffs(ended.enemy),
+    discardPile: [...state.discardPile, ...soot.cards]
+  }, [...burned.messages, ...reacted.messages, ...acted.messages, ...ended.messages]);
   return player.currentHealth <= 0 ? { ...next, gameState: GAME_STATE.GAME_OVER } : next;
 };
 
@@ -393,9 +371,10 @@ const startPlayerTurn = (state) => {
   const { blockNextTurn = 0 } = state.player;
   const rolled = withRng(state, (rng) => ({
     ...state,
-    player: { ...state.player, block: blockNextTurn, blockNextTurn: 0 },
+    player: { ...state.player, ...TURN_COUNTERS, block: blockNextTurn, blockNextTurn: 0 },
     currentEnemy: rollIntent(state.currentEnemy, rng),
-    energy: state.maxEnergy,
+    energy: state.maxEnergy + (state.bankedEnergy ?? 0),
+    bankedEnergy: 0,
     turn: state.turn + 1,
     isPlayerTurn: true
   }));
@@ -452,6 +431,7 @@ const revive = (state) => {
     revived: true,
     isPlayerTurn: false,
     player: { ...player, currentHealth: health, block: 0, blockNextTurn: 0 },
+    bankedEnergy: 0,
     hand: [],
     discardPile: [...state.discardPile, ...state.hand]
   }, [tr(`重新站起！回復到 ${health} 點生命`, `Back on your feet! Restored to ${health} HP`)]);

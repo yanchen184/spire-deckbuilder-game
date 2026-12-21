@@ -62,9 +62,23 @@ let outcome = 'unfinished';
 let shotCombat = false;
 for (let step = 0; step < MAX_STEPS; step += 1) {
   await page.waitForTimeout(300);
+  if (process.env.PT_DEBUG && step % 10 === 0) {
+    const info = await page.evaluate(() => ({
+      cls: document.querySelector('.combat-screen, .result-screen')?.className,
+      cards: [...document.querySelectorAll('.hand .card')].map((c) => c.className.replace('card', '').trim()).join('|'),
+      ad: getComputedStyle(document.getElementById('cg-ad-blocker') || document.body).display,
+      txt: document.body.innerText.slice(0, 80).replace(/\s+/g, ' '),
+    }));
+    console.error(step, JSON.stringify(info));
+  }
   if (await adShowing()) continue;
   if (await has('.result-screen.cleared')) { outcome = 'cleared'; break; }
-  if (await has('.result-screen.game-over')) { outcome = 'lost'; break; }
+  if (await has('.result-screen.game-over')) {
+    const revive = page.getByRole('button', { name: /Watch ad: get back up/ });
+    if (await revive.count()) { await press(revive); continue; }
+    outcome = 'lost';
+    break;
+  }
   if (await has('.result-screen.victory')) {
     const pick = page.locator('.result-screen.victory .reward-cards .reward-card').first();
     if (await pick.count()) await press(pick);

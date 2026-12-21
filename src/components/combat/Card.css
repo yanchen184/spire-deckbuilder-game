@@ -152,7 +152,7 @@
     font-size: 0.75rem;
   }
 }
-@media (max-width: 480px) {
+@media (max-width: 768px) {
   .card {
     width: 100%;
     height: 100%;
@@ -225,4 +225,34 @@
   .card-description {
     font-size: 1rem;
   }
+}
+
+/* 依類型共用的卡面插圖，依角色色調上色；圖不存在時只剩類型底色 */
+.card-art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-size: cover;
+  background-position: 50% 35%;
+  opacity: 0.55;
+  pointer-events: none;
+}
+.card-art::before,
+.card-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.card-art::before {
+  background: var(--card-tint);
+  mix-blend-mode: color;
+  opacity: 0.7;
+}
+.card-art::after {
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.1) 25%, rgba(0, 0, 0, 0.7) 70%);
+}
+.card-header,
+.card-body {
+  position: relative;
+  z-index: 1;
 }

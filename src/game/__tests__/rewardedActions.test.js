@@ -1,4 +1,4 @@
-import { ACTION_TYPES, GAME_STATE, gameReducer, initialState } from '../reducer';
+import { ACTION_TYPES, GAME_STATE, REST_BONUS_HEAL_RATIO, gameReducer, initialState } from '../reducer';
 import { cardsData } from '../../data/cards';
 
 const act = (type, payload) => ({ type, payload });
@@ -6,11 +6,11 @@ const reduce = (state, ...actions) => actions.reduce(gameReducer, state);
 
 const start = () => reduce(
   initialState,
-  act(ACTION_TYPES.SELECT_CHARACTER, 'ironclad'),
+  act(ACTION_TYPES.SELECT_CHARACTER, 'hearthguard'),
   act(ACTION_TYPES.START_GAME, { seed: 1 })
 );
 
-const strike = { ...cardsData.find((c) => c.id === 'strike'), instanceId: 'strike-x' };
+const strike = { ...cardsData.find((c) => c.id === 'ember_strike'), instanceId: 'strike-x' };
 
 const victory = () => {
   const state = start();
@@ -56,13 +56,13 @@ describe('額外選卡', () => {
 });
 
 describe('營火加倍治療', () => {
-  test('回復最大生命 60%（不超過上限），只在歇腳處有效', () => {
-    const won = { ...victory(), floor: 6 };
+  test('回復最大生命 70%（不超過上限），只在歇腳處有效', () => {
+    const won = { ...victory(), floor: 8 };
     const camp = gameReducer({ ...won, player: { ...won.player, currentHealth: 20 } }, act(ACTION_TYPES.CONTINUE_ADVENTURE));
     expect(camp.gameState).toBe(GAME_STATE.REST);
     const rested = gameReducer(camp, act(ACTION_TYPES.REST_BONUS));
-    expect(rested).toMatchObject({ gameState: GAME_STATE.COMBAT, floor: 8 });
-    expect(rested.player.currentHealth).toBe(20 + 48);
+    expect(rested).toMatchObject({ gameState: GAME_STATE.COMBAT, floor: 10 });
+    expect(rested.player.currentHealth).toBe(20 + Math.floor(won.player.maxHealth * REST_BONUS_HEAL_RATIO));
     expect(gameReducer(won, act(ACTION_TYPES.REST_BONUS))).toBe(won);
   });
 });

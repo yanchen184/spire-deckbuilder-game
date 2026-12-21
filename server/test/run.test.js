@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { COMBAT_LOG_LIMIT, EMPTY_STATS, RunError, applyAction, newRun, recordTransition, runView } from '../src/run.js';
+import { REST_HEAL_RATIO } from '../../src/game/reducer.js';
+import { BANKED_ENERGY_CAP } from '../../src/game/rules.js';
 import { nextCombatAction } from './autoplay.js';
 
 
-const started = (characterId = 'ironclad', seed = 42) => {
+const started = (characterId = 'hearthguard', seed = 42) => {
   let result = { run: newRun({ id: 'run-1', now: 0, seed }), stats: { ...EMPTY_STATS } };
   result = applyAction(result.run, result.stats, { type: 'SELECT_CHARACTER', payload: characterId });
   return applyAction(result.run, result.stats, { type: 'START_GAME' });
@@ -54,7 +56,7 @@ describe('一局的流程', () => {
     const after = applyAction(run, stats, { type: 'END_TURN' });
     assert.equal(after.run.state.turn, 2);
     assert.equal(after.run.state.isPlayerTurn, true);
-    assert.equal(after.run.state.energy, after.run.state.maxEnergy);
+    assert.equal(after.run.state.energy, after.run.state.maxEnergy + BANKED_ENERGY_CAP);
   });
 
   it('前端不能直接送敵人行動、開新回合或重開', () => {
@@ -105,17 +107,17 @@ describe('一局的流程', () => {
 
 describe('種子與營火', () => {
   it('同一個種子、同一串動作得到同一局', () => {
-    const play = () => applyAction(started('silent', 7).run, EMPTY_STATS, { type: 'END_TURN' }).run.state;
+    const play = () => applyAction(started('ashwalker', 7).run, EMPTY_STATS, { type: 'END_TURN' }).run.state;
     assert.deepEqual(play(), play());
-    assert.notDeepEqual(started('silent', 7).run.state.hand.map((c) => c.id), started('silent', 8).run.state.hand.map((c) => c.id).concat('x'));
+    assert.notDeepEqual(started('ashwalker', 7).run.state.hand.map((c) => c.id), started('ashwalker', 8).run.state.hand.map((c) => c.id).concat('x'));
   });
 
-  it('營火只能在營火畫面休息；休息回復最大生命 30% 並進下一層', () => {
+  it('營火只能在營火畫面休息；休息回復最大生命 35% 並進下一層', () => {
     const { run, stats } = started();
     rejected(() => applyAction(run, stats, { type: 'REST' }), 400, '這個動作現在不能做');
     const atRest = { ...run, state: { ...run.state, gameState: 'rest', floor: 7, player: { ...run.state.player, currentHealth: 30 } } };
     const rested = applyAction(atRest, stats, { type: 'REST' });
-    assert.equal(rested.run.state.player.currentHealth, 30 + Math.floor(run.state.player.maxHealth * 0.3));
+    assert.equal(rested.run.state.player.currentHealth, 30 + Math.floor(run.state.player.maxHealth * REST_HEAL_RATIO));
     assert.equal(rested.run.state.floor, 8);
     assert.equal(rested.run.state.gameState, 'combat');
   });
@@ -140,7 +142,7 @@ describe('runView', () => {
     const view = runView(run);
     assert.equal(view.drawPile, undefined);
     assert.equal(view.deck, undefined);
-    assert.deepEqual(view.piles, { deck: 10, draw: run.state.drawPile.length, discard: 0, exhaust: 0 });
+    assert.deepEqual(view.piles, { deck: 9, draw: run.state.drawPile.length, discard: 0, exhaust: 0 });
     assert.equal(view.seed, undefined);
     assert.equal(view.rng, undefined);
     assert.equal(view.id, 'run-1');

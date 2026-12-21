@@ -4,7 +4,7 @@ import App from '../App';
 import { GameContext, GameProvider, useGameContext } from '../contexts/GameContext';
 import { ACTION_TYPES, GAME_STATE, gameReducer, initialState, pileCounts } from '../game/reducer';
 
-const CHARACTER_ID = { 爐心騎士: 'ironclad', 霧刃旅人: 'silent', 發條占星師: 'defect' };
+const CHARACTER_ID = { 爐心騎士: 'hearthguard', 霧刃旅人: 'ashwalker', 蒸汽匠師: 'steamwright' };
 
 /** 用 reducer 模擬開局，找出第一個符合條件的種子，讓 UI 測試能指定敵人與起手牌。 */
 const opening = (characterId, seed) => [
@@ -30,6 +30,7 @@ const status = (who, key) => Number(document.querySelector(`.${who}-stats .statu
 const energy = () => document.querySelector('.energy-text').textContent;
 const turn = () => document.querySelector('.turn-value').textContent;
 const intentText = () => document.querySelector('.enemy-intent .intent-text')?.textContent;
+const pressure = () => Number(document.querySelector('.player-stats .pressure-value')?.textContent ?? 0);
 const pile = (kind) => document.querySelector(`.pile.${kind}`)?.textContent;
 const click = (text) => fireEvent.click(screen.getByText(text));
 
@@ -70,9 +71,9 @@ afterEach(() => {
 
 describe('戰鬥', () => {
   test.each([
-    ['爐心騎士', 80, 5, '餘燼爐心'],
-    ['霧刃旅人', 70, 7, '霧行斗篷'],
-    ['發條占星師', 75, 5, '裂紋星盤']
+    ['爐心騎士', 76, 5, '鼓風爐心'],
+    ['霧刃旅人', 68, 5, '燼步節拍'],
+    ['蒸汽匠師', 72, 5, '黃銅壓力錶']
   ])('COMBAT-1 %s 以 %i 血、3 能量、%i 張手牌開局，並顯示遺物', (name, hp, handSize, relic) => {
     start(name);
     expect(health('player')).toBe(hp);
@@ -83,111 +84,110 @@ describe('戰鬥', () => {
     expect(pile('discard')).toContain('0');
   });
 
-  test('COMBAT-2 斬擊扣 1 能量、造成 6 點傷害、離開手牌並進棄牌堆', () => {
-    start('爐心騎士', (s) => vs('jaw_worm')(s) && count(s, 'strike') >= 1);
+  test('COMBAT-2 燼火斬扣 1 能量、造成 7＋鼓風爐心 5 點傷害、離開手牌並進棄牌堆', () => {
+    start('爐心騎士', (s) => vs('cinder_grub')(s) && count(s, 'ember_strike') >= 1);
     const hp = health('enemy');
-    play('斬擊');
-    expect(health('enemy')).toBe(hp - 6);
+    play('燼火斬');
+    expect(health('enemy')).toBe(hp - 12);
     expect(energy()).toBe('2 / 3 能量');
     expect(cards()).toHaveLength(4);
     expect(pile('discard')).toContain('1');
   });
 
   test('COMBAT-3 能量不足時不能出牌', () => {
-    start('爐心騎士', (s) => vs('jaw_worm')(s) && count(s, 'strike') >= 4);
+    start('爐心騎士', (s) => vs('cinder_grub')(s) && count(s, 'ember_strike') >= 4);
     const hp = health('enemy');
-    play('斬擊'); play('斬擊'); play('斬擊'); play('斬擊');
-    expect(health('enemy')).toBe(hp - 18);
+    play('燼火斬'); play('燼火斬'); play('燼火斬'); play('燼火斬');
+    expect(health('enemy')).toBe(hp - 12 - 7 - 7);
     expect(cards()).toHaveLength(2);
     expect(energy()).toBe('0 / 3 能量');
   });
 
   test('COMBAT-4 意圖顯示招式名與傷害；格擋先吸收敵人攻擊，下回合開始清除', () => {
-    start('爐心騎士', (s) => vs('jaw_worm', 'chomp')(s) && count(s, 'defend') >= 1);
-    expect(document.querySelector('.enemy-intent .intent-name').textContent).toBe('碾咬');
-    expect(intentText()).toBe('⚔️ 11');
-    play('架盾');
-    expect(status('player', 'block')).toBe(5);
+    start('爐心騎士', (s) => vs('cinder_grub', 'gnaw')(s) && count(s, 'ward') >= 1);
+    expect(document.querySelector('.enemy-intent .intent-name').textContent).toBe('啃咬');
+    expect(intentText()).toBe('⚔️ 10');
+    play('護壁');
+    expect(status('player', 'block')).toBe(6);
     endTurn();
-    expect(health('player')).toBe(80 - 6);
+    expect(health('player')).toBe(76 - 4);
     expect(status('player', 'block')).toBe(0);
   });
 
-  test('COMBAT-5 非攻擊意圖顯示類型：灰燼祭司第一回合唸咒（強化）', () => {
-    start('爐心騎士', vs('cultist'));
-    expect(document.querySelector('.enemy-intent').classList).toContain('buff');
-    expect(intentText()).toBe('💪 強化');
+  test('COMBAT-5 非攻擊意圖顯示類型：焦油團的焦油糊（施加減益）', () => {
+    start('爐心騎士', vs('tar_blob', 'gum'));
+    expect(document.querySelector('.enemy-intent').classList).toContain('debuff');
+    expect(intentText()).toBe('🌀 施加減益');
   });
 
-  test('COMBAT-6 結束回合後敵人行動，玩家補滿能量並抽 5 張', () => {
-    start('爐心騎士', (s) => vs('jaw_worm')(s) && count(s, 'strike') >= 1);
-    play('斬擊');
+  test('COMBAT-6 結束回合後敵人行動，玩家補滿能量（保留 1 點剩餘能量）並抽 5 張', () => {
+    start('爐心騎士', (s) => vs('cinder_grub')(s) && count(s, 'ember_strike') >= 1);
+    play('燼火斬');
     click('結束回合');
     expect(turn()).toBe('敵人');
     expect(screen.getByText('結束回合')).toBeDisabled();
     expect(screen.getByText('沒有手牌')).toBeInTheDocument();
     wait(1500);
     expect(turn()).toBe('玩家');
-    expect(energy()).toBe('3 / 3 能量');
+    expect(energy()).toBe('4 / 3 能量');
     expect(cards()).toHaveLength(5);
     expect(ctx.turn).toBe(2);
   });
 
   test('COMBAT-7 抽牌堆用完後重用棄牌堆', () => {
-    start('爐心騎士', vs('jaw_worm'));
+    start('爐心騎士', vs('cinder_grub'));
     endTurn();
     endTurn();
     expect(cards()).toHaveLength(5);
-    expect(Number(pile('draw').match(/\d+/)[0]) + Number(pile('discard').match(/\d+/)[0])).toBe(5);
+    expect(Number(pile('draw').match(/\d+/)[0]) + Number(pile('discard').match(/\d+/)[0])).toBe(4);
   });
 
-  test('COMBAT-8 震盪錘造成 8 點傷害並給予 2 層易傷，易傷期間攻擊 ×1.5、敵人回合結束時遞減', () => {
-    start('爐心騎士', (s) => vs('jaw_worm')(s) && count(s, 'bash') === 1 && count(s, 'strike') >= 1);
+  test('COMBAT-8 鐵砧落造成 10＋5 點傷害並給予 1 層龜裂，龜裂期間攻擊 ×1.4、敵人回合結束時遞減', () => {
+    start('爐心騎士', (s) => vs('cinder_grub')(s) && count(s, 'anvil_drop') === 1 && count(s, 'ember_strike') >= 1);
     const hp = health('enemy');
-    play('震盪錘');
-    expect(health('enemy')).toBe(hp - 8);
-    expect(status('enemy', 'vulnerable')).toBe(2);
-    play('斬擊');
-    expect(health('enemy')).toBe(hp - 8 - 9);
-    endTurn();
+    play('鐵砧落');
+    expect(health('enemy')).toBe(hp - 15);
     expect(status('enemy', 'vulnerable')).toBe(1);
-  });
-
-  test('COMBAT-9 霧針給予 1 層虛弱，敵人攻擊 ×0.75 且意圖顯示調整後數值', () => {
-    start('霧刃旅人', (s) => vs('jaw_worm', 'chomp')(s) && count(s, 'neutralize') === 1);
-    expect(intentText()).toBe('⚔️ 11');
-    play('霧針');
-    expect(status('enemy', 'weak')).toBe(1);
-    expect(intentText()).toBe('⚔️ 8');
+    play('燼火斬');
+    expect(health('enemy')).toBe(hp - 15 - 9);
     endTurn();
-    expect(health('player')).toBe(70 - 8);
+    expect(status('enemy', 'vulnerable')).toBe(0);
   });
 
-  test('COMBAT-12 裂紋星盤開局凝聚 1 顆雷珠；引雷再凝聚，雙重共鳴引爆最早那顆 2 次各 7 點', () => {
-    start('發條占星師', (s) => vs('jaw_worm')(s) && count(s, 'zap') >= 1 && count(s, 'dualcast') === 1);
-    expect(document.querySelectorAll('.player-stats .orb.lightning')).toHaveLength(1);
-    play('引雷');
-    expect(document.querySelectorAll('.player-stats .orb.lightning')).toHaveLength(2);
+  test('COMBAT-9 灰燼飛鏢給予 2 層灼燒，敵人回合開始時無視格擋扣血、層數減半', () => {
+    start('霧刃旅人', (s) => vs('cinder_grub', 'gnaw')(s) && count(s, 'ash_dart') >= 1);
     const hp = health('enemy');
-    play('雙重共鳴');
+    play('灰燼飛鏢');
+    expect(health('enemy')).toBe(hp - 3);
+    expect(status('enemy', 'burn')).toBe(2);
+    endTurn();
+    expect(health('enemy')).toBe(hp - 3 - 2);
+    expect(status('enemy', 'burn')).toBe(1);
+  });
+
+  test('COMBAT-12 黃銅壓力錶開局 3 點蒸汽壓；添煤加壓 +4；洩壓衝擊造成蒸汽壓 ×3 傷害並歸零', () => {
+    start('蒸汽匠師', (s) => vs('cinder_grub')(s) && count(s, 'stoke_boiler') === 1 && count(s, 'vent_blast') === 1);
+    expect(pressure()).toBe(3);
+    play('添煤加壓');
+    expect(pressure()).toBe(7);
+    const hp = health('enemy');
+    play('洩壓衝擊');
     expect(energy()).toBe('1 / 3 能量');
-    expect(health('enemy')).toBe(hp - 14);
-    expect(document.querySelectorAll('.player-stats .orb.lightning')).toHaveLength(1);
+    expect(health('enemy')).toBe(hp - 21);
+    expect(pressure()).toBe(0);
   });
 
-  test('COMBAT-13 雷珠在玩家回合結束時造成 2 點傷害且留在槽位', () => {
-    start('發條占星師', vs('jaw_worm'));
-    const hp = health('enemy');
-    click('結束回合');
-    expect(health('enemy')).toBe(hp - 2);
-    wait(1500);
-    expect(document.querySelectorAll('.player-stats .orb.lightning')).toHaveLength(1);
-  });
-
-  test('COMBAT-14 玩家狀態以徽章顯示：敵人施加的虛弱出現在玩家面板', () => {
-    start('爐心騎士', vs('acid_slime', 'lick'));
+  test('COMBAT-13 回合結束時蒸汽壓化為等量格擋，蒸汽壓保留', () => {
+    start('蒸汽匠師', vs('cinder_grub', 'gnaw'));
     endTurn();
-    expect(status('player', 'weak')).toBe(1);
+    expect(health('player')).toBe(72 - (10 - 3));
+    expect(pressure()).toBe(3);
+  });
+
+  test('COMBAT-14 玩家狀態以徽章顯示：敵人施加的悶熄出現在玩家面板', () => {
+    start('爐心騎士', vs('tar_blob', 'gum'));
+    endTurn();
+    expect(status('player', 'weak')).toBe(2);
   });
 });
 
@@ -215,33 +215,33 @@ describe('流程', () => {
   });
 
   test('FLOW-2 可以打到勝利', () => {
-    start('爐心騎士', vs('jaw_worm'));
+    start('爐心騎士', vs('cinder_grub'));
     win();
-    expect(screen.getByText('你擊敗了 碎石蠕蟲！')).toBeInTheDocument();
+    expect(screen.getByText('你擊敗了 燼石蛆！')).toBeInTheDocument();
   });
 
   test('FLOW-3 血量歸零時失敗，可以重新開始', () => {
-    start('爐心騎士', vs('jaw_worm'));
+    start('爐心騎士', vs('cinder_grub'));
     lose();
-    expect(screen.getByText('你被 碎石蠕蟲 擊敗了！')).toBeInTheDocument();
+    expect(screen.getByText('你被 燼石蛆 擊敗了！')).toBeInTheDocument();
     click('重新開始');
     expect(screen.getByText('選擇你的角色')).toBeInTheDocument();
     expect(screen.getByText('開始冒險')).toBeDisabled();
   });
 
   test('FLOW-4 雙擊間隔小於 300ms 才出牌', () => {
-    start('爐心騎士', (s) => vs('jaw_worm')(s) && count(s, 'strike') >= 3);
+    start('爐心騎士', (s) => vs('cinder_grub')(s) && count(s, 'ember_strike') >= 3);
     const hp = health('enemy');
-    play('斬擊', 300);
+    play('燼火斬', 300);
     expect(health('enemy')).toBe(hp);
-    play('斬擊', 299);
-    expect(health('enemy')).toBe(hp - 6);
-    play('斬擊', 0);
+    play('燼火斬', 299);
     expect(health('enemy')).toBe(hp - 12);
+    play('燼火斬', 0);
+    expect(health('enemy')).toBe(hp - 19);
   });
 
   test('FLOW-5 敵人行動後到玩家回合開始前，結束回合按鈕維持停用，下一輪剛好 5 張手牌', () => {
-    start('爐心騎士', vs('jaw_worm'));
+    start('爐心騎士', vs('cinder_grub'));
     click('結束回合');
     wait(1000);
     expect(turn()).toBe('敵人');
@@ -255,18 +255,18 @@ describe('流程', () => {
   });
 
   test('FLOW-5 同一次事件內連呼叫兩次結束回合，敵人只行動一次', () => {
-    start('爐心騎士', vs('jaw_worm', 'chomp'));
+    start('爐心騎士', vs('cinder_grub', 'gnaw'));
     const { endTurn: end } = ctx;
     act(() => { end(); end(); });
     wait(1500);
-    expect(health('player')).toBe(80 - 11);
+    expect(health('player')).toBe(76 - 10);
     expect(turn()).toBe('玩家');
     expect(cards()).toHaveLength(5);
   });
 
   test('FLOW-6 失敗後立刻重新開始不會白屏，再開新局一切正常', () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
-    start('爐心騎士', vs('jaw_worm'));
+    start('爐心騎士', vs('cinder_grub'));
     lose();
     click('重新開始');
     wait(2000);
@@ -274,16 +274,16 @@ describe('流程', () => {
     click('霧刃旅人');
     click('開始冒險');
     wait(2000);
-    expect(health('player')).toBe(70);
+    expect(health('player')).toBe(68);
     expect(turn()).toBe('玩家');
-    expect(cards()).toHaveLength(7);
+    expect(cards()).toHaveLength(5);
     const crashes = errors.mock.calls.filter(([m]) => !String(m).includes('ReactDOMTestUtils.act'));
     expect(crashes).toEqual([]);
   });
 
   test('FLOW-8 第一層只會遇到普通敵人', () => {
     [1, 2, 3, 4, 5, 6, 7, 8].forEach((seed) => {
-      expect(opening('ironclad', seed).currentEnemy.difficulty).toBe('easy');
+      expect(opening('hearthguard', seed).currentEnemy.difficulty).toBe('easy');
     });
     start('爐心騎士');
     expect(screen.queryByText('BOSS')).not.toBeInTheDocument();
@@ -291,7 +291,7 @@ describe('流程', () => {
   });
 
   test('FLOW-9 勝利發放金幣並可從本角色卡牌選 1 張加入牌組', () => {
-    start('爐心騎士', vs('jaw_worm'));
+    start('爐心騎士', vs('cinder_grub'));
     win();
     const { gold, reward } = ctx;
     expect(screen.getByText(`+${reward.gold} 金幣`)).toBeInTheDocument();
@@ -303,11 +303,11 @@ describe('流程', () => {
     fireEvent.click(choices[0]);
     expect(screen.getByText(`已加入牌組：${name}`)).toBeInTheDocument();
     choices.forEach((b) => expect(b).toBeDisabled());
-    expect(ctx.deck).toHaveLength(11);
+    expect(ctx.deck).toHaveLength(10);
   });
 
   test('FLOW-10 繼續冒險進入第 2 層，保留生命值、金幣與牌組', () => {
-    start('爐心騎士', vs('jaw_worm'));
+    start('爐心騎士', vs('cinder_grub'));
     win();
     const { gold } = ctx;
     const hp = ctx.player.currentHealth;
@@ -320,7 +320,7 @@ describe('流程', () => {
   });
 
   test('FLOW-11 不選卡直接繼續冒險等於略過，牌組不變', () => {
-    start('霧刃旅人', vs('jaw_worm'));
+    start('霧刃旅人', vs('cinder_grub'));
     win();
     const deckSize = ctx.deck.length;
     click('繼續冒險');
@@ -335,21 +335,21 @@ describe('歇腳處與通關畫面', () => {
     render(<GameContext.Provider value={value}><App /></GameContext.Provider>);
   };
 
-  const base = () => opening('ironclad', 1);
+  const base = () => opening('hearthguard', 1);
 
-  test('FLOW-12 歇腳處顯示樓層與可回復量（最大生命 30%，不超過上限），按下呼叫休息', () => {
+  test('FLOW-12 歇腳處顯示樓層與可回復量（最大生命 35%，不超過上限），按下呼叫休息', () => {
     const rest = vi.fn();
     const s = base();
     renderWith({ ...s, gameState: GAME_STATE.REST, floor: 7, currentEnemy: null, player: { ...s.player, currentHealth: 40 } }, { rest });
     expect(screen.getByText(/第 7 \/ 11 層/)).toBeInTheDocument();
-    click('休息：回復 24 點生命');
+    click('休息：回復 26 點生命');
     expect(rest).toHaveBeenCalledTimes(1);
   });
 
   test('FLOW-12 生命接近上限時只回復到上限', () => {
     const s = base();
-    renderWith({ ...s, gameState: GAME_STATE.REST, floor: 10, currentEnemy: null, player: { ...s.player, currentHealth: 75 } }, { rest: vi.fn() });
-    expect(screen.getByText('休息：回復 5 點生命')).toBeInTheDocument();
+    renderWith({ ...s, gameState: GAME_STATE.REST, floor: 10, currentEnemy: null, player: { ...s.player, currentHealth: 72 } }, { rest: vi.fn() });
+    expect(screen.getByText('休息：回復 4 點生命')).toBeInTheDocument();
   });
 
   test('FLOW-13 擊敗首領顯示通關畫面，可以再玩一次', () => {
@@ -361,10 +361,10 @@ describe('歇腳處與通關畫面', () => {
       floor: 11,
       gold: 300,
       reward: { gold: 80, cardChoices: [] },
-      currentEnemy: { ...s.currentEnemy, name: '青銅門衛', currentHealth: 0 }
+      currentEnemy: { ...s.currentEnemy, name: '熔爐之心', currentHealth: 0 }
     }, { restartGame });
     expect(screen.getByText('通關！')).toBeInTheDocument();
-    expect(screen.getByText(/你擊敗了 青銅門衛/)).toBeInTheDocument();
+    expect(screen.getByText(/你擊敗了 熔爐之心/)).toBeInTheDocument();
     click('再玩一次');
     expect(restartGame).toHaveBeenCalledTimes(1);
   });

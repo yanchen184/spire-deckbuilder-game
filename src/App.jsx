@@ -8,13 +8,16 @@ import RestScreen from './components/screens/RestScreen';
 import ClearedScreen from './components/screens/ClearedScreen';
 import { GAME_STATE } from './game/reducer';
 import { tr } from './i18n';
+import useFinale from './components/combat/fx/useFinale';
 import './App.css';
 
 function App({ toolbar = null, hideGame = false, showSourceLink = true }) {
   const { gameState } = useGameContext();
+  const finale = useFinale(gameState);
 
   // 根據不同的遊戲狀態渲染不同的畫面
   const renderGameScreen = () => {
+    if (finale) return <CombatScreen finale={finale} />;
     switch (gameState) {
       case GAME_STATE.START:
         return <StartScreen />;
