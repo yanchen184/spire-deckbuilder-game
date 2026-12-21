@@ -30,12 +30,18 @@ export const ACTION_TYPES = {
   START_PLAYER_TURN: 'START_PLAYER_TURN',
   CHOOSE_REWARD_CARD: 'CHOOSE_REWARD_CARD',
   CONTINUE_ADVENTURE: 'CONTINUE_ADVENTURE',
-  REST: 'REST'
+  REST: 'REST',
+  GRANT_BONUS_PICK: 'GRANT_BONUS_PICK',
+  CHOOSE_BONUS_CARD: 'CHOOSE_BONUS_CARD',
+  REST_BONUS: 'REST_BONUS',
+  REVIVE: 'REVIVE'
 };
 
 /** 一局十一層：普通戰鬥為主，第 5 層精英、第 7 與 10 層歇腳處、第 11 層首領。 */
 export const FLOOR_PLAN = ['easy', 'easy', 'easy', 'easy', 'elite', 'easy', 'rest', 'easy', 'easy', 'rest', 'boss'];
 export const REST_HEAL_RATIO = 0.3;
+export const REST_BONUS_HEAL_RATIO = 0.6;
+export const REVIVE_HEALTH_RATIO = 0.5;
 
 export const initialState = {
   gameState: GAME_STATE.START,
@@ -59,7 +65,8 @@ export const initialState = {
   combatLog: [],
   floor: 0,
   gold: 0,
-  reward: null
+  reward: null,
+  revived: false
 };
 
 /** 畫面只需要各牌堆張數；本機與大廳模式都用這個形狀。 */
@@ -409,11 +416,46 @@ const continueAdventure = (state) => {
   return startFloor(state, state.floor + 1);
 };
 
-const rest = (state) => {
+const restWith = (state, ratio) => {
   if (state.gameState !== GAME_STATE.REST) return state;
   const { player } = state;
-  const healed = Math.min(player.maxHealth, player.currentHealth + Math.floor(player.maxHealth * REST_HEAL_RATIO)) - player.currentHealth;
+  const healed = Math.min(player.maxHealth, player.currentHealth + Math.floor(player.maxHealth * ratio)) - player.currentHealth;
   return startFloor({ ...state, player: { ...player, currentHealth: player.currentHealth + healed } }, state.floor + 1);
+};
+
+/** 選完一張獎勵卡後，再開放從剩下的選項多拿一張（每場勝利一次）。 */
+const grantBonusPick = (state) => {
+  const { reward } = state;
+  if (state.gameState !== GAME_STATE.VICTORY || !reward?.pickedCardId || reward.bonusPick) return state;
+  if (!reward.cardChoices.some((id) => id !== reward.pickedCardId)) return state;
+  return { ...state, reward: { ...reward, bonusPick: { pickedCardId: null } } };
+};
+
+const chooseBonusCard = (state, cardId) => {
+  const { reward } = state;
+  if (state.gameState !== GAME_STATE.VICTORY || !reward?.bonusPick || reward.bonusPick.pickedCardId) return state;
+  if (!reward.cardChoices.includes(cardId) || cardId === reward.pickedCardId) return state;
+  const { cards, nextCardId } = newCards(state, [cardId]);
+  return { ...state, nextCardId, deck: [...state.deck, ...cards], reward: { ...reward, bonusPick: { pickedCardId: cardId } } };
+};
+
+/** 戰鬥中倒下時復活一次：回復一半生命、清掉格擋與手牌，從新的玩家回合繼續。每局限一次。 */
+const revive = (state) => {
+  if (state.gameState !== GAME_STATE.GAME_OVER || state.revived || !state.currentEnemy || state.currentEnemy.currentHealth <= 0) {
+    return state;
+  }
+  const { player } = state;
+  const health = Math.max(1, Math.ceil(player.maxHealth * REVIVE_HEALTH_RATIO));
+  const revivedState = appendLog({
+    ...state,
+    gameState: GAME_STATE.COMBAT,
+    revived: true,
+    isPlayerTurn: false,
+    player: { ...player, currentHealth: health, block: 0, blockNextTurn: 0 },
+    hand: [],
+    discardPile: [...state.discardPile, ...state.hand]
+  }, [tr(`重新站起！回復到 ${health} 點生命`, `Back on your feet! Restored to ${health} HP`)]);
+  return startPlayerTurn(revivedState);
 };
 
 export const gameReducer = (state, action) => {
@@ -437,7 +479,15 @@ export const gameReducer = (state, action) => {
     case ACTION_TYPES.CONTINUE_ADVENTURE:
       return continueAdventure(state);
     case ACTION_TYPES.REST:
-      return rest(state);
+      return restWith(state, REST_HEAL_RATIO);
+    case ACTION_TYPES.REST_BONUS:
+      return restWith(state, REST_BONUS_HEAL_RATIO);
+    case ACTION_TYPES.GRANT_BONUS_PICK:
+      return grantBonusPick(state);
+    case ACTION_TYPES.CHOOSE_BONUS_CARD:
+      return chooseBonusCard(state, action.payload);
+    case ACTION_TYPES.REVIVE:
+      return revive(state);
     default:
       return state;
   }
