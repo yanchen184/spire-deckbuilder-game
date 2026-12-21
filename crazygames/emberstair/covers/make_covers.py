@@ -1,9 +1,9 @@
-"""Builds the three CrazyGames covers from the battle screenshots taken by shoot.mjs.
+"""Builds the three CrazyGames covers as key art from the hero illustrations in art-src/.
 
-Usage (repo root): python crazygames/emberstair/covers/make_covers.py <shots-dir>
+Usage (repo root): python crazygames/emberstair/covers/make_covers.py
 Title band drawing follows itch-games/tools/make_covers.py.
 """
-import sys
+import random
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -11,12 +11,48 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 FONT = Path("C:/Windows/Fonts/georgiab.ttf")
 TITLE = "Emberstair"
 OUT = Path("crazygames/emberstair/covers")
-# cover size -> (source shot, crop box x, y, w, h in source pixels)
+ART = Path("art-src")
+# cover size -> heroes as (file stem, center x fraction, height fraction of cover, top y fraction)
 COVERS = {
-    "1920x1080": ("wide", (0, 0, 1920, 1080)),
-    "800x1200": ("tall", (0, 0, 800, 1200)),
-    "800x800": ("square", (0, 0, 800, 800)),
+    "1920x1080": [("ashwalker", 0.70, 1.25, -0.02), ("hearthguard", 0.32, 1.30, -0.04)],
+    "800x1200": [("ashwalker", 0.72, 0.80, 0.02), ("hearthguard", 0.40, 0.95, 0.00)],
+    "800x800": [("ashwalker", 0.72, 1.15, -0.02), ("hearthguard", 0.33, 1.25, -0.04)],
 }
+
+
+def backdrop(w: int, h: int) -> Image.Image:
+    glow = Image.new("RGB", (w, h), (14, 12, 14))
+    draw = ImageDraw.Draw(glow)
+    for r in range(max(w, h), 0, -8):
+        t = 1 - r / max(w, h)
+        draw.ellipse((w / 2 - r, h * 0.85 - r, w / 2 + r, h * 0.85 + r), fill=(int(14 + 90 * t ** 2), int(12 + 34 * t ** 2), 14))
+    rng = random.Random(7)
+    sparks = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    sdraw = ImageDraw.Draw(sparks)
+    for _ in range(w * h // 9000):
+        x, y, s = rng.uniform(0, w), rng.uniform(0, h), rng.uniform(1, 3.2)
+        sdraw.ellipse((x - s, y - s, x + s, y + s), fill=(255, rng.randint(110, 170), 50, rng.randint(120, 230)))
+    sparks = Image.alpha_composite(sparks.filter(ImageFilter.GaussianBlur(3)), sparks)
+    return Image.alpha_composite(glow.convert("RGBA"), sparks)
+
+
+def feather(size: tuple) -> Image.Image:
+    w, h = size
+    mask = Image.new("L", size, 0)
+    ImageDraw.Draw(mask).ellipse((w * 0.08, h * 0.02, w * 0.92, h * 1.25), fill=255)
+    return mask.filter(ImageFilter.GaussianBlur(min(w, h) // 10))
+
+
+def key_art(w: int, h: int, heroes: list) -> Image.Image:
+    canvas = backdrop(w, h)
+    for stem, cx, hf, top in heroes:
+        src = Image.open(ART / f"{stem}.png").convert("RGBA")
+        th = int(h * hf)
+        tw = int(src.width * th / src.height)
+        hero = src.resize((tw, th), Image.LANCZOS)
+        hero.putalpha(feather(hero.size))
+        canvas.alpha_composite(hero, (int(w * cx - tw / 2), int(h * top)))
+    return canvas.convert("RGB")
 
 
 def title_band(img: Image.Image) -> Image.Image:
@@ -47,15 +83,13 @@ def title_band(img: Image.Image) -> Image.Image:
     return out.convert("RGB")
 
 
-def main(shots: Path) -> None:
-    for name, (shot, (x, y, cw, ch)) in COVERS.items():
-        src = Image.open(shots / f"{shot}.png").convert("RGB")
-        size = tuple(int(v) for v in name.split("x"))
-        frame = src.crop((x, y, x + cw, y + ch)).resize(size, Image.LANCZOS)
+def main() -> None:
+    for name, heroes in COVERS.items():
+        w, h = (int(v) for v in name.split("x"))
         path = OUT / f"cover-{name}.png"
-        title_band(frame).save(path, optimize=True)
+        title_band(key_art(w, h, heroes)).save(path, optimize=True)
         print(path, Image.open(path).size, f"{path.stat().st_size // 1024} KB")
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    main()

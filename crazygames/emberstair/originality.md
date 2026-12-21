@@ -76,4 +76,4 @@ Starter deck before: 5 Strike (6) + 4–5 Defend (5) + specials. After: 4 Ember 
 
 ## Art
 
-All art is newly generated for this game (see `public/art/`): three hero portraits, one portrait per enemy, one illustration per card, one battle background, and the cover key art. No art, music, logo or text is taken from another game.
+All art is newly generated for this game and lives in `src/assets/art/`. Hero portraits exist for the Hearthforge Knight and the Ashwalker. Card faces use the type colour and rarity border; a per-type illustration layer (attack, skill, power) tinted with the hero's colour is wired in and shows once those images are added. Characters and enemies without a portrait show their initial on a coloured plate. The cover images are key art composed from the two hero illustrations over a procedural ember backdrop. No art, music, logo or text is taken from another game.
