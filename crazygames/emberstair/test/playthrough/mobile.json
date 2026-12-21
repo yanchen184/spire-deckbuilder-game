@@ -1,19 +1,24 @@
 {
   "browser": "mobile",
-  "outcome": "lost",
+  "outcome": "cleared",
   "floorsSeen": [
     1,
     2,
     3,
     4,
-    5
+    6,
+    7,
+    8,
+    10,
+    11
   ],
   "sdkEvents": [
     "game loading start",
     "game loading stop",
     "gameplay start",
     "gameplay stop",
-    "midgame ad"
+    "midgame ad",
+    "happytime"
   ],
   "errors": []
 }
