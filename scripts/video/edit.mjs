@@ -141,7 +141,7 @@ const acceptance = [
   { src: 'spire', from: L(end) - 1, to: spireEnd, speed: 1, captions: spireCaps(L(end) - 1, spireEnd) },
 ];
 render('acceptance', acceptance, [
-  { start: 0, end: 4, text: '驗收：正式站 game.yanchen.app 登入 → 殺戮尖塔打完一局', style: 'Chapter' },
+  { start: 0, end: 4, text: '驗收：正式站 game.yanchen.app 登入 → 燼光長階打完一局', style: 'Chapter' },
 ]);
 
 // ---------- 宣傳片 ----------
@@ -155,11 +155,11 @@ const clip = (src, from, to, captions = []) => ({
 const promo = [
   { ...clip('spire', L(pickChar) + 0.1, L(pickChar) + 3.6), blur: true },
   clip('lobby', L(lobbyFound) - 0.6, L(lobbyClick) + 0.6, [{ at: L(lobbyFound) - 0.6, text: '遊戲王大廳登入，一鍵開打', hold: 4 }]),
-  clip('spire', L(pickChar) + 0.05, L(floorStart(1)) + 1.2, [{ at: L(pickChar) + 0.05, text: '選角：鐵甲戰士', hold: 4 }]),
+  clip('spire', L(pickChar) + 0.05, L(floorStart(1)) + 1.2, [{ at: L(pickChar) + 0.05, text: '選角：爐心騎士', hold: 4 }]),
   clip('spire', L(floorStart(1)) + 1.2, L(v1) + 0.3, [{ at: L(floorStart(1)) + 1.2, text: '雙擊出牌，算好每回合 3 點能量', hold: 4 }]),
   clip('spire', L(v1) + 0.3, L(floorStart(2)) - 0.2, [{ at: L(v1) + 0.3, text: '贏了挑一張卡，牌組越打越強', hold: 4 }]),
   clip('spire', L(elite) - 6, L(elite) + 0.6, [{ at: L(elite) - 6, text: '第 5 層菁英怪', hold: 3 }]),
-  clip('spire', L(rest) - 0.2, L(rest) + 2.6, [{ at: L(rest) - 0.2, text: '營火：休息回血', hold: 2.8 }]),
+  clip('spire', L(rest) - 0.2, L(rest) + 2.6, [{ at: L(rest) - 0.2, text: '歇腳處：休息回血', hold: 2.8 }]),
   clip('spire', L(floorStart(9)) - 0.2, L(floorStart(9)) + 5, [{ at: L(floorStart(9)) - 0.2, text: '一路爬到第 9 層', hold: 3 }]),
   clip('spire', L(bossStart) - 0.3, L(bossStart) + 6, [{ at: L(bossStart) - 0.3, text: `第 ${lastFloor} 層：最終頭目`, hold: 3.5 }]),
   clip('spire', L(end) - 5, L(end) + 3.5, [{ at: L(end) - 0.2, text: cleared ? '通關！' : '這局倒在頭目手上，再來一局', hold: 3.7 }]),
@@ -168,8 +168,8 @@ const promo = [
 const totalPromo = promo.reduce((a, s) => a + (s.to - s.from), 0);
 const ctaStart = totalPromo - 3.5;
 render('promo', promo, [
-  { start: 0, end: 3.5, text: 'React 殺戮尖塔', style: 'Title', mv: 0 },
+  { start: 0, end: 3.5, text: '燼光長階 Emberstair', style: 'Title', mv: 0 },
   { start: 0, end: 3.5, text: '{\\pos(640,560)}單人爬塔卡牌 · 11 層 · 遊戲王大廳帳號直接玩', style: 'Sub' },
   { start: ctaStart, end: totalPromo, text: 'game.yanchen.app', style: 'Title' },
-  { start: ctaStart, end: totalPromo, text: '{\\pos(640,560)}登入大廳 → 殺戮尖塔 → 開始遊戲', style: 'Sub' },
+  { start: ctaStart, end: totalPromo, text: '{\\pos(640,560)}登入大廳 → 燼光長階 → 開始遊戲', style: 'Sub' },
 ]);

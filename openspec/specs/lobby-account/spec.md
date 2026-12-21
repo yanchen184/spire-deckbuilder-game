@@ -2,7 +2,7 @@
 
 ## Purpose
 
-用遊戲王大廳帳號玩殺戮尖塔：對局與戰績由 `spire` Worker 的服務端決定並保存，名稱固定為大廳暱稱。本機模式不受影響。設定與部署缺口見 `docs/lobby-sso.md`。
+用遊戲王大廳帳號玩燼光長階：對局與戰績由 `spire` Worker 的服務端決定並保存，名稱固定為大廳暱稱。本機模式不受影響。設定與部署缺口見 `docs/lobby-sso.md`。
 
 ## Requirements
 
@@ -69,6 +69,10 @@
 - **WHEN** 在畫面上打贏第 1 層、選一張獎勵卡、進入第 2 層後一直結束回合直到陣亡
 - **THEN** 牌組多一張，顯示「遊戲結束」，戰績為冒險 1、勝場 1、陣亡 1、最高層 2；之後再送動作回 400；按「重新開始」換成新的一局
 
+#### Scenario: 舊存檔名稱
+- **WHEN** 存檔裡的角色、敵人、敵人意圖與卡牌是改名前的名稱與說明
+- **THEN** 讀取時依 id 換成目前的名稱與說明，數值與 `instanceId` 不變
+
 ### Requirement: 登出
 登出 SHALL 清除大廳登入狀態並回到未登入畫面；重新登入後戰績與對局仍在。
 
@@ -91,6 +95,7 @@
 
 | 項目 | 證據 |
 |---|---|
+| 舊存檔名稱 | `server/test/api.test.js`「API 舊存檔」、`src/game/__tests__/refreshNames.test.js` |
 | 驗票、隔離、動作白名單、戰績、CORS、請求限制 | `server/test/*.test.js`，`npm run test:server` |
 | 畫面行為（模式切換、登入、名稱唯讀、送 `instanceId`、409、錯票、登出） | `src/__tests__/lobby.test.js` |
 | LOBBY-1 到 LOBBY-10 端對端 | `tests/lobby/roundtrip.ui.mjs`，`npm run test:lobby`，大廳用 game-lobby repo 的 worker（wrangler dev 本機模式，ad2d1fa 實測）；桌機 1280×900 與手機 390×844 截圖與 `roundtrip.json` 在 `docs/screenshots/lobby-sso/{desktop,mobile}/` |

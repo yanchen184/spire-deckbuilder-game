@@ -1,5 +1,5 @@
 {
-  "name": "react-slay-the-spire",
+  "name": "emberstair",
   "version": "0.3.0",
   "private": true,
   "homepage": "https://spire.yanchen.app",
@@ -14,6 +14,7 @@
     "test": "vitest run",
     "test:server": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"server/test/*.test.js\"",
     "test:lobby": "playwright test --config tests/lobby/playwright.config.mjs",
+    "test:layout": "playwright test --config tests/layout/playwright.config.mjs",
     "deploy": "npm run build && cd server && npx wrangler@4.171.1 deploy"
   },
   "devDependencies": {

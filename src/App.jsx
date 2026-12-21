@@ -35,7 +35,7 @@ function App({ toolbar = null, hideGame = false }) {
   return (
     <div className="app">
       <header className="app-header">
-        <h1>React 殺戮尖塔</h1>
+        <h1>燼光長階 Emberstair</h1>
         <span className="version">v0.3.0</span>
       </header>
       
@@ -46,7 +46,7 @@ function App({ toolbar = null, hideGame = false }) {
       </main>
       
       <footer className="app-footer">
-        <p>&copy; 2026 | React Implementation of Slay the Spire | <a href="https://github.com/yanchen184/react-slay-the-spire" target="_blank" rel="noopener noreferrer">GitHub</a></p>
+        <p>&copy; 2026 | 燼光長階 Emberstair | <a href="https://github.com/yanchen184/spire-deckbuilder-game" target="_blank" rel="noopener noreferrer">GitHub</a></p>
       </footer>
     </div>
   );

@@ -6,42 +6,42 @@
  */
 export const MOVES = {
   jaw_worm: {
-    chomp: { id: 'chomp', name: '啃咬', damage: 11 },
-    thrash: { id: 'thrash', name: '猛撞', damage: 7, block: 5 },
-    bellow: { id: 'bellow', name: '咆哮', strength: 3, block: 6 }
+    chomp: { id: 'chomp', name: '碾咬', damage: 11 },
+    thrash: { id: 'thrash', name: '石身衝撞', damage: 7, block: 5 },
+    bellow: { id: 'bellow', name: '磨顎', strength: 3, block: 6 }
   },
   cultist: {
-    incantation: { id: 'incantation', name: '咒語', ritual: 3 },
-    dark_strike: { id: 'dark_strike', name: '黑暗打擊', damage: 6 }
+    incantation: { id: 'incantation', name: '燼火禱言', ritual: 3 },
+    dark_strike: { id: 'dark_strike', name: '灰燼杖擊', damage: 6 }
   },
   louse: {
-    bite: { id: 'bite', name: '咬', damage: 0 },
-    grow: { id: 'grow', name: '成長', strength: 3 }
+    bite: { id: 'bite', name: '夾咬', damage: 0 },
+    grow: { id: 'grow', name: '蛻殼', strength: 3 }
   },
   acid_slime: {
-    spit: { id: 'spit', name: '腐蝕吐息', damage: 7, slimed: 1 },
-    tackle: { id: 'tackle', name: '衝撞', damage: 10 },
-    lick: { id: 'lick', name: '舔舐', weak: 1 }
+    spit: { id: 'spit', name: '焦油噴濺', damage: 7, slimed: 1 },
+    tackle: { id: 'tackle', name: '黏身撞擊', damage: 10 },
+    lick: { id: 'lick', name: '纏黏', weak: 1 }
   },
   gremlin_nob: {
-    bellow: { id: 'bellow', name: '怒吼', enrage: 2 },
-    rush: { id: 'rush', name: '猛衝', damage: 14 },
-    skull_bash: { id: 'skull_bash', name: '碎顱', damage: 6, vulnerable: 2 }
+    bellow: { id: 'bellow', name: '大吼', enrage: 2 },
+    rush: { id: 'rush', name: '鐵棒衝鋒', damage: 14 },
+    skull_bash: { id: 'skull_bash', name: '敲頭', damage: 6, vulnerable: 2 }
   },
   lagavulin: {
     sleep: { id: 'sleep', name: '沉睡' },
     stun: { id: 'stun', name: '暈眩' },
-    attack: { id: 'attack', name: '重擊', damage: 18 },
-    siphon_soul: { id: 'siphon_soul', name: '吸取靈魂', playerStrength: -1, playerDexterity: -1 }
+    attack: { id: 'attack', name: '石拳', damage: 18 },
+    siphon_soul: { id: 'siphon_soul', name: '抽離意志', playerStrength: -1, playerDexterity: -1 }
   },
   guardian: {
-    charge_up: { id: 'charge_up', name: '充能', block: 9 },
-    fierce_bash: { id: 'fierce_bash', name: '猛烈重擊', damage: 32 },
-    vent_steam: { id: 'vent_steam', name: '排放蒸氣', weak: 2, vulnerable: 2 },
-    whirlwind: { id: 'whirlwind', name: '旋風', damage: 5, hits: 4 },
-    close_up: { id: 'close_up', name: '閉合', sharpHide: 3 },
-    roll_attack: { id: 'roll_attack', name: '翻滾攻擊', damage: 9 },
-    twin_slam: { id: 'twin_slam', name: '雙重猛擊', damage: 8, hits: 2 }
+    charge_up: { id: 'charge_up', name: '蓄力', block: 9 },
+    fierce_bash: { id: 'fierce_bash', name: '青銅重錘', damage: 32 },
+    vent_steam: { id: 'vent_steam', name: '灼熱噴氣', weak: 2, vulnerable: 2 },
+    whirlwind: { id: 'whirlwind', name: '迴轉臂刃', damage: 5, hits: 4 },
+    close_up: { id: 'close_up', name: '闔殼', sharpHide: 3 },
+    roll_attack: { id: 'roll_attack', name: '滾輾', damage: 9 },
+    twin_slam: { id: 'twin_slam', name: '雙臂夾擊', damage: 8, hits: 2 }
   }
 };
 

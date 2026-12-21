@@ -15,7 +15,7 @@ import {
 const LobbyContext = createContext(null);
 
 /**
- * 大廳模式：對局存在殺戮尖塔服務端，畫面只送玩家動作，狀態以服務端回應為準。
+ * 大廳模式：對局存在燼光長階服務端，畫面只送玩家動作，狀態以服務端回應為準。
  * 提供與 GameProvider 相同形狀的 GameContext，原有畫面元件不用改。
  */
 export function LobbyGameProvider({ children }) {

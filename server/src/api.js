@@ -1,9 +1,10 @@
 /**
- * 殺戮尖塔服務端 API。身分只來自大廳票證：請求內容裡的名稱或帳號一律不採用。
+ * 燼光長階服務端 API。身分只來自大廳票證：請求內容裡的名稱或帳號一律不採用。
  * createApp 負責 CORS 與驗票；handleAccountRequest 只處理已驗證帳號自己的資料。
  */
 import { CLOCK_SKEW_SECONDS, TicketError } from './lobbyTicket.js';
 import { randomSeed } from '../../src/game/rng.js';
+import { refreshNames } from '../../src/game/refreshNames.js';
 import { EMPTY_STATS, RunError, applyAction, newRun, runView } from './run.js';
 
 const MAX_BODY_BYTES = 1024;
@@ -60,7 +61,8 @@ export async function handleAccountRequest(account, request, storage, { now = ()
   try {
     await consumeTicket(storage, account.ticket, now());
     const stored = await storage.get(RECORD_KEY);
-    const record = { stats: { ...EMPTY_STATS }, run: null, ...stored, account: { id: account.id, name: account.name } };
+    const run = stored?.run ? { ...stored.run, state: refreshNames(stored.run.state) } : null;
+    const record = { stats: { ...EMPTY_STATS }, ...stored, run, account: { id: account.id, name: account.name } };
     const { pathname } = new URL(request.url);
     const route = `${request.method} ${pathname}`;
 

@@ -14,8 +14,8 @@ const violation = (s, previous) => {
   if (s.energy < 0) return `能量 ${s.energy}`;
   if (s.gold < 0 || (previous && s.gold < previous.gold)) return `金幣 ${previous?.gold} → ${s.gold}`;
   if (s.floor < 1 || s.floor > FLOOR_PLAN.length) return `樓層 ${s.floor}`;
-  if ((player.orbs ?? []).length > (player.orbSlots ?? 0)) return `充能球 ${(player.orbs ?? []).length} 超過 ${player.orbSlots} 格`;
-  // 力量可為負：樂加維林的「靈魂吸取」會降低玩家力量，與原作相同。
+  if ((player.orbs ?? []).length > (player.orbSlots ?? 0)) return `雷珠 ${(player.orbs ?? []).length} 超過 ${player.orbSlots} 格`;
+  // 力量可為負：沉眠石像的「靈魂吸取」會降低玩家力量，與原作相同。
   if (['block', 'vulnerable', 'weak'].some((k) => (player[k] ?? 0) < 0)) return '玩家格擋或減益層數為負';
   if (s.gameState !== GAME_STATE.COMBAT) return null;
   if (enemy.currentHealth > enemy.maxHealth || enemy.block < 0) return `敵人 ${enemy.currentHealth}/${enemy.maxHealth} 格擋 ${enemy.block}`;

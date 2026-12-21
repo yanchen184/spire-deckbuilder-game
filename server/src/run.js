@@ -1,5 +1,5 @@
 /**
- * 大廳帳號的一局殺戮尖塔：直接套用前端同一份 gameReducer，服務端只決定玩家能送哪些動作。
+ * 大廳帳號的一局燼光長階：直接套用前端同一份 gameReducer，服務端只決定玩家能送哪些動作。
  * 敵人行動與下一回合開始由服務端接在「結束回合」後面執行，前端不能自己觸發。
  */
 import { ACTION_TYPES, GAME_STATE, gameReducer, initialState, pileCounts } from '../../src/game/reducer.js';

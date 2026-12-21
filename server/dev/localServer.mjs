@@ -1,5 +1,5 @@
 /**
- * 本機測試用的殺戮尖塔服務端：與 Worker 同一套驗票與 API，資料存在記憶體，每個帳號依序處理。
+ * 本機測試用的燼光長階服務端：與 Worker 同一套驗票與 API，資料存在記憶體，每個帳號依序處理。
  * 用法：node server/dev/localServer.mjs <port> <大廳網址> <允許的前端來源,逗號分隔>
  */
 import http from 'node:http';

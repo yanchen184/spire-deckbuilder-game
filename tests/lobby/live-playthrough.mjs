@@ -48,7 +48,7 @@ async function idle(page) {
   await expect(page.getByText('同步中…')).toHaveCount(0, { timeout: 20000 });
 }
 
-/** 依畫面狀態一路打：combat 出牌或結束回合、勝利選第一張獎勵、營火休息；loseAfterFloor 之後只按結束回合 */
+/** 依畫面狀態一路打：combat 出牌或結束回合、勝利選第一張獎勵、歇腳處休息；loseAfterFloor 之後只按結束回合 */
 async function playRun(page, { loseAfterFloor = Infinity, maxSteps = 3000 } = {}) {
   const t = { plays: 0, turns: 0, floorsCleared: 0, rests: 0 };
   let skipCards = false;
@@ -94,7 +94,7 @@ async function playRun(page, { loseAfterFloor = Infinity, maxSteps = 3000 } = {}
 async function pickCharacterAndStart(page) {
   await expect(page.getByText('選擇你的角色')).toBeVisible({ timeout: 20000 });
   await idle(page);
-  await page.getByText('鐵甲戰士').click();
+  await page.getByText('爐心騎士').click();
   await idle(page);
   await page.getByText('開始冒險').click();
   await expect(page.getByText('當前回合:')).toBeVisible({ timeout: 20000 });

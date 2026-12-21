@@ -194,6 +194,36 @@ describe('API 對局', () => {
   });
 });
 
+describe('API 舊存檔', () => {
+  it('存檔裡的舊名稱在讀取時換成目前資料的名稱，數值不動', async () => {
+    const { app, stores } = setup();
+    const ticket = ticketFor('user-a', '阿明');
+    await startRun(app, ticket);
+    const storage = stores.get('user-a');
+    const record = storage.data.get('record');
+    const { state } = record.run;
+    const renamed = (card) => ({ ...card, name: `舊-${card.name}`, description: '舊說明' });
+    storage.data.set('record', {
+      ...record,
+      run: {
+        ...record.run,
+        state: {
+          ...state,
+          player: { ...state.player, name: '舊角色' },
+          hand: state.hand.map(renamed),
+          currentEnemy: { ...state.currentEnemy, name: '舊敵人', intent: { ...state.currentEnemy.intent, name: '舊招式' } },
+        },
+      },
+    });
+
+    const { body } = await call(app, '/api/me', { ticket });
+    assert.equal(body.run.player.name, '爐心騎士');
+    assert.equal(body.run.currentEnemy.name, state.currentEnemy.name);
+    assert.equal(body.run.currentEnemy.intent.name, state.currentEnemy.intent.name);
+    assert.deepEqual(body.run.hand, state.hand);
+  });
+});
+
 describe('CORS', () => {
   it('允許的來源有 CORS 標頭；預檢回 204', async () => {
     const { app } = setup();

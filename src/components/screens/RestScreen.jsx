@@ -9,8 +9,8 @@ const RestScreen = () => {
 
   return (
     <div className="result-screen rest">
-      <h2 className="result-title">營火</h2>
-      <p className="result-message">第 {floor} / {FLOOR_PLAN.length} 層，在營火旁稍作休息。</p>
+      <h2 className="result-title">歇腳處</h2>
+      <p className="result-message">第 {floor} / {FLOOR_PLAN.length} 層，在歇腳處稍作休息。</p>
 
       <div className="character-stats">
         <div className="stat-row">
