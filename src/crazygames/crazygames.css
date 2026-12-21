@@ -126,6 +126,7 @@ html[lang='en'] .card:not(.disabled):after {
 .cg-offer-note {
   font-size: 13px;
   color: #f0c9a0;
+  text-align: center;
 }
 
 .cg-bonus {
