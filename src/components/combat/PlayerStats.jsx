@@ -4,6 +4,7 @@ import { relicOf } from '../../game/relics';
 import { PRESSURE_CAP } from '../../game/rules';
 import { tr } from '../../i18n';
 import { charName, relicDesc, relicName } from '../../i18n/text';
+import Portrait from '../art/Portrait';
 import './PlayerStats.css';
 
 const PressureGauge = ({ pressure }) => (
@@ -36,9 +37,7 @@ const PlayerStats = ({ player }) => {
     <div className="player-stats">
       <div className="player-info">
         <div className="player-avatar">
-          <div className="avatar-placeholder" style={{ backgroundColor: player.color ?? '#7f8c8d' }}>
-            {charName(player).substring(0, 1)}
-          </div>
+          <Portrait kind="heroes" id={player.id} label={charName(player)} color={player.color ?? '#7f8c8d'} className="avatar-placeholder" />
         </div>
         
         <div className="player-details">
