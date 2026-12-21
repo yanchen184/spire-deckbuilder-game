@@ -9,9 +9,10 @@ export const GameContext = createContext();
 
 /**
  * createSeed 決定每局的種子；測試可注入固定種子重現同一局。
- * initialRun 是先前存下的狀態（續玩用），onStateChange 在每次狀態改變後收到新狀態。
+ * initialRun 是先前存下的狀態（續玩用），onStateChange 在每次狀態改變後收到新狀態，
+ * onRestart 有傳入時取代 restartGame 的預設行為（回到選角畫面）。
  */
-export const GameProvider = ({ children, createSeed = randomSeed, initialRun = null, onStateChange = null }) => {
+export const GameProvider = ({ children, createSeed = randomSeed, initialRun = null, onStateChange = null, onRestart = null }) => {
   const [state, dispatch] = useReducer(gameReducer, initialRun ?? initialState);
   const timers = useRef([]);
 
@@ -103,7 +104,7 @@ export const GameProvider = ({ children, createSeed = randomSeed, initialRun = n
         chooseRewardCard,
         continueAdventure,
         rest,
-        restartGame: initGame,
+        restartGame: onRestart ?? initGame,
         quickStart,
         grantBonusPick,
         chooseBonusCard,

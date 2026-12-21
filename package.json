@@ -10,6 +10,8 @@
   "scripts": {
     "start": "vite",
     "build": "vite build",
+    "build:crazygames": "vite build --mode crazygames --base ./ --emptyOutDir",
+    "start:crazygames": "vite --mode crazygames",
     "preview": "vite preview",
     "test": "vitest run",
     "test:server": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"server/test/*.test.js\"",
