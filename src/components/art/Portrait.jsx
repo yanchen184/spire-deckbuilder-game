@@ -9,7 +9,7 @@ import './Portrait.css';
 const Portrait = ({ kind, id, label, color, className = '' }) => {
   const src = artUrl(kind, id);
   const [failedSrc, setFailedSrc] = useState(null);
-  const failed = failedSrc === src;
+  const failed = !src || failedSrc === src;
   return (
     <div className={`portrait ${failed ? 'portrait-fallback' : ''} ${className}`} style={{ '--portrait-color': color }}>
       {failed ? (

@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { unzipToTemp, serve, makeChecker, writeResult } from '../../tools/harness.mjs';
+import { FLOOR_PLAN, REST_BONUS_HEAL_RATIO } from '../../../src/game/reducer.js';
 import { openCrazy, initialDownload, checkAdCycle, waitEvent, silent, formatEvents } from '../../tools/cg-harness.mjs';
 
 const SLUG = 'emberstair';
@@ -191,7 +192,7 @@ await checkAdCycle(run3.page, run3.log.bridge, { type: 'rewarded', isPaused, che
 await run3.page.waitForTimeout(800);
 const afterRest = await readSave(run3.page);
 const maxHp = restState.player.maxHealth;
-check('rewarded heal applied (60% of max HP) and floor 8 started', afterRest?.state?.floor === 8 && afterRest.state.player.currentHealth === Math.min(maxHp, 10 + Math.floor(maxHp * 0.6)), `HP ${afterRest?.state?.player?.currentHealth}/${maxHp}, floor ${afterRest?.state?.floor}`);
+check(`rewarded heal applied (${REST_BONUS_HEAL_RATIO * 100}% of max HP) and floor 8 started`, afterRest?.state?.floor === 8 && afterRest.state.player.currentHealth === Math.min(maxHp, 10 + Math.floor(maxHp * REST_BONUS_HEAL_RATIO)), `HP ${afterRest?.state?.player?.currentHealth}/${maxHp}, floor ${afterRest?.state?.floor}`);
 collect(run3.log);
 await run3.browser.close();
 
@@ -220,8 +221,9 @@ await shot(run4.page, '10-revived.png');
 collect(run4.log);
 await run4.browser.close();
 
-// ---- Run 5: happytime after beating the floor-5 elite ----------------------
-const eliteState = { ...combatSave.state, floor: 5, currentEnemy: { ...combatSave.state.currentEnemy, currentHealth: 1, block: 0 } };
+// ---- Run 5: happytime after beating the elite floor -------------------------
+const ELITE_FLOOR = FLOOR_PLAN.indexOf('elite') + 1;
+const eliteState = { ...combatSave.state, floor: ELITE_FLOOR, currentEnemy: { ...combatSave.state.currentEnemy, currentHealth: 1, block: 0 } };
 const run5 = await openWithSave({ ...combatSave, state: eliteState }, { viewport: { width: 1280, height: 800 } });
 await run5.page.getByRole('button', { name: /Continue/ }).click();
 const before5 = run5.events.length;
