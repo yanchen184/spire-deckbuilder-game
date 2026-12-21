@@ -1,62 +1,54 @@
 /**
- * 敵人資料。生命值區間與招式數值取自原作第一幕、進階 0（Ascension 0）。
- * 招式選擇邏輯在 src/game/enemyMoves.js。與原作的差異列在 openspec/baseline-report.md。
+ * 敵人資料。招式與被動在 src/game/enemyMoves.js。
  */
 export const enemiesData = [
   {
-    id: 'jaw_worm',
-    name: '碎石蠕蟲',
-    description: '在長階石縫裡鑽行，用石質下顎啃碎落腳處。',
-    hp: [40, 44],
-    image: '/assets/enemies/jaw_worm.png',
+    id: 'cinder_grub',
+    name: '燼石蛆',
+    description: '在長階裂縫裡啃食餘燼的石殼蛆，從不連續做同一件事。',
+    hp: [36, 41],
     difficulty: 'easy'
   },
   {
-    id: 'cultist',
-    name: '灰燼祭司',
-    description: '向墜落的燼星禱告，每回合都更加狂熱。',
-    hp: [48, 54],
-    image: '/assets/enemies/cultist.png',
+    id: 'ash_cantor',
+    name: '灰燼詠者',
+    description: '照著固定的三拍子吟唱：先護身加溫，再杖擊，再齊唱。',
+    hp: [42, 48],
     difficulty: 'easy'
   },
   {
-    id: 'louse',
-    name: '捲殼甲蟲',
-    description: '一受攻擊就捲成硬殼保護自己。',
-    hp: [20, 30],
-    image: '/assets/enemies/louse.png',
+    id: 'shell_mite',
+    name: '殼蟎',
+    description: '血量第一次掉到一半以下時，會立刻硬化外殼。',
+    hp: [22, 28],
     difficulty: 'easy'
   },
   {
-    id: 'acid_slime',
+    id: 'tar_blob',
     name: '焦油團',
-    description: '甩出的焦油會黏進你的牌組。',
-    hp: [38, 46],
-    image: '/assets/enemies/slime.png',
+    description: '吐出的煤灰會塞進你的牌組，抽到就卡手。',
+    hp: [36, 42],
     difficulty: 'easy'
   },
   {
-    id: 'gremlin_nob',
-    name: '暴躁監工',
-    description: '長階的看守頭目，最恨人耍花招：你每用一張技能，它就更火大。',
-    hp: [82, 86],
-    image: '/assets/enemies/gremlin_nob.png',
+    id: 'bellows_warden',
+    name: '風箱監工',
+    description: '每回合都把自己鼓得更熱。一回合內打它 15 點以上就能把火澆熄。',
+    hp: [76, 82],
     difficulty: 'elite'
   },
   {
-    id: 'lagavulin',
-    name: '沉眠石像',
-    description: '披著苔甲沉睡的石像。被打到或睡滿三回合就會醒來。',
-    hp: [109, 111],
-    image: '/assets/enemies/lagavulin.png',
+    id: 'slag_golem',
+    name: '熔渣石像',
+    description: '披著 20 點熔渣外殼開場，照固定節奏出拳與冷卻。',
+    hp: [92, 98],
     difficulty: 'elite'
   },
   {
-    id: 'guardian',
-    name: '青銅門衛',
-    description: '鎮守長階頂端的青銅機關。受到足夠傷害會闔上外殼並長出尖刺。',
-    hp: [240, 240],
-    image: '/assets/enemies/guardian.png',
+    id: 'furnace_heart',
+    name: '熔爐之心',
+    description: '長階頂端的熔爐核心。血量降到一半時熔毀，攻勢變得更猛。',
+    hp: [170, 170],
     difficulty: 'boss'
   }
 ];

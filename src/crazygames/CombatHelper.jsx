@@ -25,7 +25,7 @@ const useCombatKeys = () => {
       const n = Number(e.key);
       if (!Number.isInteger(n) || n < 1 || n > 9) return;
       const card = hand[n - 1];
-      if (card && energy >= card.energy) {
+      if (card && !card.unplayable && energy >= card.energy) {
         e.preventDefault();
         playCard(card);
       }

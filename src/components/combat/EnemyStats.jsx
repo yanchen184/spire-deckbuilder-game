@@ -7,18 +7,16 @@ import { enemyName, moveName } from '../../i18n/text';
 import './EnemyStats.css';
 
 const DEBUFFS = [
-  { key: 'vulnerable', icon: '💔', label: ['易傷', 'Vulnerable'] },
-  { key: 'weak', icon: '🥀', label: ['虛弱', 'Weak'] },
-  { key: 'poison', icon: '☠️', label: ['中毒', 'Poison'] }
+  { key: 'vulnerable', icon: '💔', label: ['龜裂', 'Cracked'] },
+  { key: 'weak', icon: '🌫️', label: ['悶熄', 'Smothered'] },
+  { key: 'burn', icon: '🔥', label: ['灼燒', 'Burn'] }
 ];
 
 const INTENT = {
   attack: { icon: '⚔️', label: ['攻擊', 'Attack'] },
   defend: { icon: '🛡️', label: ['防禦', 'Defend'] },
   buff: { icon: '💪', label: ['強化', 'Buff'] },
-  debuff: { icon: '🌀', label: ['施加減益', 'Debuff'] },
-  sleep: { icon: '💤', label: ['沉睡', 'Asleep'] },
-  stun: { icon: '💫', label: ['暈眩', 'Stunned'] }
+  debuff: { icon: '🌀', label: ['施加減益', 'Debuff'] }
 };
 
 const label = ([zh, en]) => tr(zh, en);
@@ -91,9 +89,9 @@ const EnemyStats = ({ enemy, player }) => {
         )}
         
         {enemy.strength > 0 && (
-          <div className="status-effect strength" title={`${tr('力量', 'Strength')} ${enemy.strength}`}>
+          <div className="status-effect strength" title={`${tr('熱度', 'Heat')} ${enemy.strength}`}>
             <div className="effect-icon">💪</div>
-            <span className="effect-label">{tr('力量', 'Strength')}</span>
+            <span className="effect-label">{tr('熱度', 'Heat')}</span>
             <span className="effect-value">{enemy.strength}</span>
           </div>
         )}

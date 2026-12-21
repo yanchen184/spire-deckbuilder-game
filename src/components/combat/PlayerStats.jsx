@@ -1,56 +1,42 @@
 import React from 'react';
 import HealthBar from './HealthBar';
-import { ORBS } from '../../game/orbs';
 import { relicOf } from '../../game/relics';
+import { PRESSURE_CAP } from '../../game/rules';
 import { tr } from '../../i18n';
-import { charName, orbName, relicDesc, relicName } from '../../i18n/text';
+import { charName, relicDesc, relicName } from '../../i18n/text';
 import './PlayerStats.css';
 
-// 最右側是下一顆被引爆的雷珠（orbs[0]）。
-const OrbSlots = ({ orbs, slots }) => {
-  const empty = Array.from({ length: Math.max(slots - orbs.length, 0) }, () => null);
-  const ordered = [...empty, ...[...orbs].reverse()];
-  return (
-    <div className="orb-slots" aria-label={`${tr('雷珠', 'Orbs')} ${orbs.length}/${slots}`}>
-      {ordered.map((type, index) => (type ? (
-        <div key={index} className={`orb ${type}`} title={tr(
-          `${ORBS[type].name}珠：被動 ${ORBS[type].passive}、引爆 ${ORBS[type].evoke}`,
-          `${orbName(type, ORBS[type])} orb: passive ${ORBS[type].passive}, evoke ${ORBS[type].evoke}`
-        )}>
-          {ORBS[type].icon}
-        </div>
-      ) : (
-        <div key={index} className="orb empty" />
-      )))}
+const PressureGauge = ({ pressure }) => (
+  <div className="pressure-gauge" aria-label={`${tr('蒸汽壓', 'Steam Pressure')} ${pressure}/${PRESSURE_CAP}`}
+    title={tr('回合結束時，每點蒸汽壓化為 1 點格擋', 'At end of turn, each Steam Pressure becomes 1 Block')}>
+    <span className="pressure-label">{tr('蒸汽壓', 'Pressure')}</span>
+    <div className="pressure-cells">
+      {Array.from({ length: PRESSURE_CAP }, (_, index) => (
+        <div key={index} className={`pressure-cell${index < pressure ? ' filled' : ''}`} />
+      ))}
     </div>
-  );
-};
+    <span className="pressure-value">{pressure}</span>
+  </div>
+);
 
 const STATUSES = [
-  { key: 'strength', icon: '💪', label: ['力量', 'Strength'], unit: ['', ''] },
-  { key: 'dexterity', icon: '🤸', label: ['敏捷', 'Dexterity'], unit: ['', ''] },
+  { key: 'strength', icon: '🔥', label: ['熱度', 'Heat'], unit: ['', ''] },
+  { key: 'dexterity', icon: '🧘', label: ['沉著', 'Poise'], unit: ['', ''] },
   { key: 'blockNextTurn', icon: '⏳', label: ['下回合格擋', 'Next-turn Block'], unit: ['', ''] },
-  { key: 'vulnerable', icon: '💔', label: ['易傷', 'Vulnerable'], unit: [' 回合', ' turns'] },
-  { key: 'weak', icon: '🥀', label: ['虛弱', 'Weak'], unit: [' 回合', ' turns'] }
+  { key: 'vulnerable', icon: '💔', label: ['龜裂', 'Cracked'], unit: [' 回合', ' turns'] },
+  { key: 'weak', icon: '🌫️', label: ['悶熄', 'Smothered'], unit: [' 回合', ' turns'] }
 ];
 
 const PlayerStats = ({ player }) => {
   if (!player) return null;
   const relic = relicOf(player);
+  const showPressure = player.id === 'steamwright' || (player.pressure ?? 0) > 0;
 
   return (
     <div className="player-stats">
       <div className="player-info">
         <div className="player-avatar">
-          {/* 使用角色首字母作為頭像 */}
-          <div 
-            className="avatar-placeholder"
-            style={{ 
-              backgroundColor: 
-                player.id === 'ironclad' ? '#e74c3c' :
-                player.id === 'silent' ? '#2ecc71' : '#3498db'
-            }}
-          >
+          <div className="avatar-placeholder" style={{ backgroundColor: player.color ?? '#7f8c8d' }}>
             {charName(player).substring(0, 1)}
           </div>
         </div>
@@ -88,7 +74,7 @@ const PlayerStats = ({ player }) => {
         </div>
       )}
 
-      {player.orbSlots > 0 && <OrbSlots orbs={player.orbs ?? []} slots={player.orbSlots} />}
+      {showPressure && <PressureGauge pressure={player.pressure ?? 0} />}
     </div>
   );
 };

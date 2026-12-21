@@ -2,126 +2,106 @@ import { tr } from '../i18n/index.js';
 import { enemyName } from '../i18n/text.js';
 
 /**
- * 敵人招式（原作第一幕、進階 0）。
- * 每個招式是一個意圖物件，欄位只描述效果：damage×hits、block、strength、ritual、enrage、sharpHide、
- * weak/vulnerable（給玩家）、playerStrength/playerDexterity（玩家增減）、slimed（塞進玩家棄牌堆的張數）。
- * 招式選擇照原作 getMove(num)：num 為 0–99 的亂數，搭配招式歷史避免連續重複。
+ * 敵人招式。每個招式是一個意圖物件，欄位只描述效果：
+ * damage×hits、block、strength（熱度）、weak / vulnerable（給玩家的悶熄 / 龜裂）、
+ * playerStrength / playerDexterity（玩家熱度 / 沉著增減）、soot（塞進玩家棄牌堆的煤灰張數）。
  */
 export const MOVES = {
-  jaw_worm: {
-    chomp: { id: 'chomp', name: '碾咬', damage: 11 },
-    thrash: { id: 'thrash', name: '石身衝撞', damage: 7, block: 5 },
-    bellow: { id: 'bellow', name: '磨顎', strength: 3, block: 6 }
+  cinder_grub: {
+    gnaw: { id: 'gnaw', name: '啃咬', damage: 10 },
+    ram: { id: 'ram', name: '石殼衝撞', damage: 6, block: 5 },
+    harden: { id: 'harden', name: '硬化', block: 6, strength: 2 }
   },
-  cultist: {
-    incantation: { id: 'incantation', name: '燼火禱言', ritual: 3 },
-    dark_strike: { id: 'dark_strike', name: '灰燼杖擊', damage: 6 }
+  ash_cantor: {
+    hymn: { id: 'hymn', name: '添薪詠', block: 6, strength: 2 },
+    staff: { id: 'staff', name: '灰杖擊', damage: 7 },
+    chorus: { id: 'chorus', name: '餘燼齊唱', damage: 3, hits: 3 }
   },
-  louse: {
-    bite: { id: 'bite', name: '夾咬', damage: 0 },
-    grow: { id: 'grow', name: '蛻殼', strength: 3 }
+  shell_mite: {
+    pinch: { id: 'pinch', name: '夾刺', damage: 0 },
+    molt: { id: 'molt', name: '蛻殼', strength: 2, block: 4 }
   },
-  acid_slime: {
-    spit: { id: 'spit', name: '焦油噴濺', damage: 7, slimed: 1 },
-    tackle: { id: 'tackle', name: '黏身撞擊', damage: 10 },
-    lick: { id: 'lick', name: '纏黏', weak: 1 }
+  tar_blob: {
+    spit: { id: 'spit', name: '吐煤灰', damage: 6, soot: 1 },
+    slam: { id: 'slam', name: '黏身重壓', damage: 11 },
+    gum: { id: 'gum', name: '焦油糊', weak: 2 }
   },
-  gremlin_nob: {
-    bellow: { id: 'bellow', name: '大吼', enrage: 2 },
-    rush: { id: 'rush', name: '鐵棒衝鋒', damage: 14 },
-    skull_bash: { id: 'skull_bash', name: '敲頭', damage: 6, vulnerable: 2 }
+  bellows_warden: {
+    blast: { id: 'blast', name: '風箱噴焰', damage: 12 },
+    coal_toss: { id: 'coal_toss', name: '擲炭', damage: 7, vulnerable: 2 },
+    bank_coals: { id: 'bank_coals', name: '封爐', block: 10 }
   },
-  lagavulin: {
-    sleep: { id: 'sleep', name: '沉睡' },
-    stun: { id: 'stun', name: '暈眩' },
-    attack: { id: 'attack', name: '石拳', damage: 18 },
-    siphon_soul: { id: 'siphon_soul', name: '抽離意志', playerStrength: -1, playerDexterity: -1 }
+  slag_golem: {
+    fist: { id: 'fist', name: '熔拳', damage: 16 },
+    cool: { id: 'cool', name: '冷卻', block: 12 },
+    spray: { id: 'spray', name: '熔渣噴濺', damage: 6, playerStrength: -1, playerDexterity: -1 }
   },
-  guardian: {
-    charge_up: { id: 'charge_up', name: '蓄力', block: 9 },
-    fierce_bash: { id: 'fierce_bash', name: '青銅重錘', damage: 32 },
-    vent_steam: { id: 'vent_steam', name: '灼熱噴氣', weak: 2, vulnerable: 2 },
-    whirlwind: { id: 'whirlwind', name: '迴轉臂刃', damage: 5, hits: 4 },
-    close_up: { id: 'close_up', name: '闔殼', sharpHide: 3 },
-    roll_attack: { id: 'roll_attack', name: '滾輾', damage: 9 },
-    twin_slam: { id: 'twin_slam', name: '雙臂夾擊', damage: 8, hits: 2 }
+  furnace_heart: {
+    clamp: { id: 'clamp', name: '鐵鉗', damage: 14 },
+    bank_fire: { id: 'bank_fire', name: '封火', block: 12, strength: 2 },
+    cinder_rain: { id: 'cinder_rain', name: '燼雨', damage: 4, hits: 3, weak: 1 },
+    meltdown_slam: { id: 'meltdown_slam', name: '熔毀重擊', damage: 16 },
+    slag_wave: { id: 'slag_wave', name: '熔渣浪', damage: 6, hits: 3 },
+    vent: { id: 'vent', name: '洩爐', vulnerable: 2, block: 10 }
   }
 };
 
-export const GUARDIAN_MODE_SHIFT = 30;
-export const GUARDIAN_MODE_SHIFT_STEP = 10;
-export const GUARDIAN_DEFENSIVE_BLOCK = 20;
-export const LAGAVULIN_METALLICIZE = 8;
-export const LAGAVULIN_IDLE_TURNS = 3;
-export const LOUSE_BITE = [5, 7];
-export const LOUSE_CURL_UP = [3, 7];
+export const SHELL_MITE_PINCH = [5, 7];
+export const SHELL_MITE_HARD_SHELL = 8;
+export const BELLOWS_STOKE = 2;
+export const BELLOWS_DOUSE_DAMAGE = 15;
+export const SLAG_CRUST = 20;
+export const FURNACE_MELTDOWN_BLOCK = 15;
 
-const last = (history, id) => history[history.length - 1] === id;
-const lastTwo = (history, id) => history.length >= 2 && last(history, id) && history[history.length - 2] === id;
+/** 固定循環的敵人：依 step 取招式。 */
+const CYCLES = {
+  ash_cantor: ['hymn', 'staff', 'chorus'],
+  slag_golem: ['fist', 'cool', 'fist', 'spray'],
+  furnace_heart: ['clamp', 'bank_fire', 'cinder_rain'],
+  furnace_heart_meltdown: ['meltdown_slam', 'slag_wave', 'vent']
+};
+
+const lastMove = (enemy) => enemy.moveHistory[enemy.moveHistory.length - 1];
+
+/** 依權重擲骰，排除上一招（不會連續兩次同一招）。 */
+const weightedNoRepeat = (enemy, rng, weights) => {
+  const options = Object.entries(weights).filter(([id]) => id !== lastMove(enemy));
+  const total = options.reduce((sum, [, w]) => sum + w, 0);
+  let roll = rng.int(0, total - 1);
+  for (const [id, weight] of options) {
+    if (roll < weight) return id;
+    roll -= weight;
+  }
+  return options[options.length - 1][0];
+};
+
+const cycleKey = (enemy) => (enemy.id === 'furnace_heart' && enemy.meltdown ? 'furnace_heart_meltdown' : enemy.id);
 
 const chooseMove = {
-  jaw_worm: (enemy, rng) => {
-    const h = enemy.moveHistory;
-    if (h.length === 0) return 'chomp';
-    const num = rng.int(0, 99);
-    if (num < 25) return last(h, 'chomp') ? (rng.chance(0.5625) ? 'bellow' : 'thrash') : 'chomp';
-    if (num < 55) return lastTwo(h, 'thrash') ? (rng.chance(0.357) ? 'chomp' : 'bellow') : 'thrash';
-    return last(h, 'bellow') ? (rng.chance(0.416) ? 'chomp' : 'thrash') : 'bellow';
-  },
-  cultist: (enemy) => (enemy.moveHistory.length === 0 ? 'incantation' : 'dark_strike'),
-  louse: (enemy, rng) => {
-    const h = enemy.moveHistory;
-    const num = rng.int(0, 99);
-    if (num < 25) return lastTwo(h, 'grow') ? 'bite' : 'grow';
-    return lastTwo(h, 'bite') ? 'grow' : 'bite';
-  },
-  acid_slime: (enemy, rng) => {
-    const h = enemy.moveHistory;
-    const num = rng.int(0, 99);
-    if (num < 30) {
-      if (!lastTwo(h, 'spit')) return 'spit';
-      return rng.chance(0.5) ? 'tackle' : 'lick';
-    }
-    if (num < 70) {
-      if (!last(h, 'tackle')) return 'tackle';
-      return rng.chance(0.4) ? 'spit' : 'lick';
-    }
-    if (!lastTwo(h, 'lick')) return 'lick';
-    return rng.chance(0.4) ? 'spit' : 'tackle';
-  },
-  gremlin_nob: (enemy, rng) => {
-    const h = enemy.moveHistory;
-    if (h.length === 0) return 'bellow';
-    const num = rng.int(0, 99);
-    if (num < 33) return 'skull_bash';
-    return lastTwo(h, 'rush') ? 'skull_bash' : 'rush';
-  },
-  lagavulin: (enemy) => {
-    if (enemy.asleep) return 'sleep';
-    return lastTwo(enemy.moveHistory, 'attack') ? 'siphon_soul' : 'attack';
-  },
-  guardian: (enemy) => {
-    const h = enemy.moveHistory;
-    if (enemy.mode === 'defensive') {
-      if (last(h, 'close_up')) return 'roll_attack';
-      if (last(h, 'roll_attack')) return 'twin_slam';
-      return 'close_up';
-    }
-    const after = { charge_up: 'fierce_bash', fierce_bash: 'vent_steam', vent_steam: 'whirlwind', whirlwind: 'charge_up', twin_slam: 'whirlwind' };
-    return after[h[h.length - 1]] ?? 'charge_up';
-  }
+  cinder_grub: (enemy, rng) => weightedNoRepeat(enemy, rng, { gnaw: 40, ram: 35, harden: 25 }),
+  shell_mite: (enemy, rng) => (lastMove(enemy) !== 'molt' && rng.chance(0.25) ? 'molt' : 'pinch'),
+  tar_blob: (enemy, rng) => weightedNoRepeat(enemy, rng, { spit: 35, slam: 40, gum: 25 }),
+  bellows_warden: (enemy, rng) => (enemy.moveHistory.length === 0
+    ? 'coal_toss'
+    : weightedNoRepeat(enemy, rng, { blast: 50, coal_toss: 30, bank_coals: 20 }))
+};
+
+const nextMoveId = (enemy, rng) => {
+  const cycle = CYCLES[cycleKey(enemy)];
+  if (cycle) return cycle[(enemy.step ?? 0) % cycle.length];
+  return chooseMove[enemy.id](enemy, rng);
 };
 
 const intentFor = (enemy, moveId) => {
   const move = MOVES[enemy.id][moveId];
-  if (enemy.id === 'louse' && moveId === 'bite') return { ...move, damage: enemy.biteDamage };
+  if (enemy.id === 'shell_mite' && moveId === 'pinch') return { ...move, damage: enemy.pinchDamage };
   return move;
 };
 
-/** 依招式歷史挑下一招，回傳帶著新意圖的敵人。 */
-export const rollIntent = (enemy, rng) => ({ ...enemy, intent: intentFor(enemy, chooseMove[enemy.id](enemy, rng)) });
+/** 依招式歷史或循環挑下一招，回傳帶著新意圖的敵人。 */
+export const rollIntent = (enemy, rng) => ({ ...enemy, intent: intentFor(enemy, nextMoveId(enemy, rng)) });
 
-/** 戰鬥開始時建立敵人：生命值在原作區間內擲骰，各敵人的開場狀態一併設好。 */
+/** 戰鬥開始時建立敵人：生命值在區間內擲骰，各敵人的開場狀態一併設好。 */
 export const spawnEnemy = (data, rng) => {
   const hp = rng.int(data.hp[0], data.hp[1]);
   const base = {
@@ -135,80 +115,70 @@ export const spawnEnemy = (data, rng) => {
     strength: 0,
     vulnerable: 0,
     weak: 0,
-    poison: 0,
+    burn: 0,
+    step: 0,
     moveHistory: []
   };
   const extra = {
-    louse: () => ({ biteDamage: rng.int(...LOUSE_BITE), curlUp: rng.int(...LOUSE_CURL_UP) }),
-    lagavulin: () => ({ asleep: true, idleTurns: 0, metallicize: LAGAVULIN_METALLICIZE, block: LAGAVULIN_METALLICIZE }),
-    guardian: () => ({ mode: 'offensive', damageTaken: 0, modeShiftThreshold: GUARDIAN_MODE_SHIFT, sharpHide: 0 })
+    shell_mite: () => ({ pinchDamage: rng.int(...SHELL_MITE_PINCH), hardShell: true }),
+    bellows_warden: () => ({ turnDamage: 0 }),
+    slag_golem: () => ({ block: SLAG_CRUST }),
+    furnace_heart: () => ({ meltdown: false })
   }[data.id];
   return rollIntent({ ...base, ...(extra ? extra() : {}) }, rng);
 };
 
 /**
- * 敵人掉血後的被動反應。before/after 是同一個敵人受擊前後；isAttack 表示來源是玩家的攻擊牌。
+ * 敵人掉血後的被動反應。before/after 是同一個敵人受擊前後。
  * 回傳 { enemy, messages }。
  */
-export const reactToHpLoss = (before, after, { isAttack }) => {
+export const reactToHpLoss = (before, after) => {
   const lost = before.currentHealth - after.currentHealth;
   if (lost <= 0 || after.currentHealth <= 0) return { enemy: after, messages: [] };
+  const half = after.maxHealth / 2;
 
-  if (after.id === 'louse' && isAttack && after.curlUp > 0) {
+  if (after.id === 'shell_mite' && after.hardShell && after.currentHealth < half) {
     return {
-      enemy: { ...after, block: after.block + after.curlUp, curlUp: 0 },
-      messages: [tr(`${after.name} 蜷起身子，獲得 ${after.curlUp} 點格擋`, `${enemyName(after)} curls up and gains ${after.curlUp} Block`)]
+      enemy: { ...after, block: after.block + SHELL_MITE_HARD_SHELL, hardShell: false },
+      messages: [tr(`${after.name} 硬化外殼，獲得 ${SHELL_MITE_HARD_SHELL} 點格擋`, `${enemyName(after)} hardens its shell and gains ${SHELL_MITE_HARD_SHELL} Block`)]
     };
   }
-  if (after.id === 'lagavulin' && after.asleep) {
+  if (after.id === 'bellows_warden') {
+    const turnDamage = (after.turnDamage ?? 0) + lost;
+    const doused = turnDamage >= BELLOWS_DOUSE_DAMAGE && after.strength > 0;
     return {
-      enemy: { ...after, asleep: false, metallicize: 0, intent: MOVES.lagavulin.stun },
-      messages: [tr(`${after.name} 被打醒了，這回合陷入暈眩`, `${enemyName(after)} wakes up and is stunned this turn`)]
+      enemy: { ...after, turnDamage, strength: doused ? 0 : after.strength },
+      messages: doused ? [tr(`${after.name} 的火被澆熄，熱度歸零`, `${enemyName(after)} is doused: Heat reset to 0`)] : []
     };
   }
-  if (after.id === 'guardian' && after.mode === 'offensive') {
-    const damageTaken = after.damageTaken + lost;
-    if (damageTaken < after.modeShiftThreshold) return { enemy: { ...after, damageTaken }, messages: [] };
+  if (after.id === 'furnace_heart' && !after.meltdown && after.currentHealth <= half) {
+    const melted = { ...after, meltdown: true, step: 0, block: after.block + FURNACE_MELTDOWN_BLOCK };
     return {
-      enemy: {
-        ...after,
-        mode: 'defensive',
-        damageTaken: 0,
-        modeShiftThreshold: after.modeShiftThreshold + GUARDIAN_MODE_SHIFT_STEP,
-        block: after.block + GUARDIAN_DEFENSIVE_BLOCK,
-        intent: MOVES.guardian.close_up
-      },
-      messages: [tr(`${after.name} 切換為防禦形態，獲得 ${GUARDIAN_DEFENSIVE_BLOCK} 點格擋`, `${enemyName(after)} shifts to Defensive Mode and gains ${GUARDIAN_DEFENSIVE_BLOCK} Block`)]
+      enemy: { ...melted, intent: MOVES.furnace_heart[CYCLES.furnace_heart_meltdown[0]] },
+      messages: [tr(`${after.name} 熔毀了！獲得 ${FURNACE_MELTDOWN_BLOCK} 點格擋，攻勢轉猛`, `${enemyName(after)} melts down! It gains ${FURNACE_MELTDOWN_BLOCK} Block and turns more aggressive`)]
     };
   }
   return { enemy: after, messages: [] };
 };
 
-/** 招式執行後敵人自身的狀態變化（招式歷史、沉睡計數、形態切換）。 */
+/** 招式執行後敵人自身的狀態變化（招式歷史、循環步數、風箱監工加溫）。 */
 export const afterMove = (enemy) => {
   const moveId = enemy.intent?.id;
-  let next = { ...enemy, moveHistory: [...enemy.moveHistory, moveId].slice(-3) };
-  if (next.id === 'lagavulin' && moveId === 'sleep') {
-    const idleTurns = next.idleTurns + 1;
-    next = idleTurns >= LAGAVULIN_IDLE_TURNS
-      ? { ...next, idleTurns, asleep: false, metallicize: 0 }
-      : { ...next, idleTurns };
-  }
-  if (next.id === 'guardian' && moveId === 'twin_slam') {
-    next = { ...next, mode: 'offensive', sharpHide: 0, damageTaken: 0 };
-  }
-  return next;
+  const next = { ...enemy, moveHistory: [...enemy.moveHistory, moveId].slice(-3), step: (enemy.step ?? 0) + 1 };
+  if (next.id !== 'bellows_warden') return { enemy: next, messages: [] };
+  return {
+    enemy: { ...next, strength: next.strength + BELLOWS_STOKE, turnDamage: 0 },
+    messages: [tr(`${next.name} 鼓風加溫，獲得 ${BELLOWS_STOKE} 點熱度`, `${enemyName(next)} stokes itself: +${BELLOWS_STOKE} Heat`)]
+  };
 };
 
-/** 給畫面用的意圖分類：有傷害就是攻擊，否則依效果分成防禦、增益、減益、睡眠。 */
+/** 給畫面用的意圖分類：有傷害就是攻擊，否則依效果分成防禦、增益、減益。 */
 export const intentKinds = (intent) => {
   if (!intent) return [];
   const kinds = [];
   if (intent.damage !== undefined) kinds.push('attack');
   if (intent.block) kinds.push('defend');
-  if (intent.strength || intent.ritual || intent.enrage || intent.sharpHide) kinds.push('buff');
-  if (intent.weak || intent.vulnerable || intent.playerStrength || intent.playerDexterity || intent.slimed) kinds.push('debuff');
-  if (intent.id === 'sleep') kinds.push('sleep');
-  if (intent.id === 'stun') kinds.push('stun');
+  if (intent.strength) kinds.push('buff');
+  if (intent.weak || intent.vulnerable || intent.playerStrength || intent.playerDexterity || intent.soot) kinds.push('debuff');
   return kinds;
 };

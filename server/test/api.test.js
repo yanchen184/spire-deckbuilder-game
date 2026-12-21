@@ -47,7 +47,7 @@ const act = (app, ticket, runId, type, payload) => post(app, '/api/runs/current/
 /** 代表一位大廳玩家：每次呼叫都向測試大廳取一張新票證。 */
 const ticketFor = (sub, name, extra = {}) => () => signer.sign(claims({ sub, name, ...extra }));
 
-async function startRun(app, ticket, characterId = 'ironclad') {
+async function startRun(app, ticket, characterId = 'hearthguard') {
   const { body } = await post(app, '/api/runs', ticket, {});
   const runId = body.run.id;
   await act(app, ticket, runId, 'SELECT_CHARACTER', characterId);
@@ -142,7 +142,7 @@ describe('API 對局', () => {
     let body = await startRun(app, ticket);
     assert.equal(body.run.gameState, 'combat');
     assert.equal(body.run.drawPile, undefined);
-    assert.equal(body.run.piles.deck, 10);
+    assert.equal(body.run.piles.deck, 9);
 
     for (let i = 0; i < 300; i += 1) {
       const action = nextCombatAction(body.run);
@@ -155,7 +155,7 @@ describe('API 對局', () => {
     assert.deepEqual(body.stats, { runs: 1, deaths: 0, combatsWon: 1, bestFloor: 1, runsWon: 0 });
 
     const picked = await act(app, ticket, body.run.id, 'CHOOSE_REWARD_CARD', body.run.reward.cardChoices[0]);
-    assert.equal(picked.body.run.piles.deck, 11);
+    assert.equal(picked.body.run.piles.deck, 10);
     const next = await act(app, ticket, body.run.id, 'CONTINUE_ADVENTURE');
     assert.equal(next.body.run.floor, 2);
     assert.equal(next.body.stats.bestFloor, 2);

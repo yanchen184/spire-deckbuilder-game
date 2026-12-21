@@ -2,7 +2,7 @@ import { playRun } from '../src/game/bots.js';
 import { summarize } from '../src/game/metrics.js';
 
 const runs = Number(process.argv[2] ?? 300);
-const characters = ['ironclad', 'silent', 'defect'];
+const characters = ['hearthguard', 'ashwalker', 'steamwright'];
 const results = [];
 for (const bot of ['strong', 'weak']) {
   for (const characterId of characters) {

@@ -1,7 +1,7 @@
 import { cardsData } from '../data/cards.js';
 
-/** 戰鬥金幣區間（原作進階 0）：普通 10–20、精英 25–35、首領 95–105。 */
-export const GOLD_RANGE = { easy: [10, 20], elite: [25, 35], boss: [95, 105] };
+/** 戰鬥金幣區間：普通 12–18、精英 28–36、首領 80–90。 */
+export const GOLD_RANGE = { easy: [12, 18], elite: [28, 36], boss: [80, 90] };
 export const CARD_CHOICES = 3;
 
 export const cardRewardPool = (characterId) =>

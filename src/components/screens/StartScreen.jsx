@@ -41,9 +41,7 @@ const StartScreen = () => {
               <div 
                 className="character-placeholder"
                 style={{ 
-                  backgroundColor: 
-                    character.id === 'ironclad' ? '#e74c3c' :
-                    character.id === 'silent' ? '#2ecc71' : '#3498db'
+                  backgroundColor: character.color
                 }}
               >
                 {charName(character).substring(0, 1)}

@@ -36,7 +36,7 @@ function view(state, id = 'run-1') {
 
 const startState = { ...initialState, deck: [], drawPile: [], discardPile: [] };
 const combatState = () => {
-  const selected = gameReducer(initialState, { type: ACTION_TYPES.SELECT_CHARACTER, payload: 'ironclad' });
+  const selected = gameReducer(initialState, { type: ACTION_TYPES.SELECT_CHARACTER, payload: 'hearthguard' });
   return gameReducer(selected, { type: ACTION_TYPES.START_GAME, payload: { seed: 1 } });
 };
 
@@ -96,12 +96,12 @@ describe('大廳模式', () => {
     client.lobbySession.mockResolvedValue(PLAYER);
     client.fetchMe.mockResolvedValue({ player: PLAYER, stats: STATS, run: null });
     client.newRun.mockResolvedValue({ player: PLAYER, stats: STATS, run: view(startState) });
-    const selected = gameReducer(initialState, { type: ACTION_TYPES.SELECT_CHARACTER, payload: 'ironclad' });
+    const selected = gameReducer(initialState, { type: ACTION_TYPES.SELECT_CHARACTER, payload: 'hearthguard' });
     client.sendAction.mockResolvedValueOnce({ player: PLAYER, stats: STATS, run: view(selected) });
     await renderLobby();
 
     fireEvent.click(await screen.findByText('爐心騎士'));
-    await waitFor(() => expect(client.sendAction).toHaveBeenCalledWith('run-1', 'SELECT_CHARACTER', 'ironclad'));
+    await waitFor(() => expect(client.sendAction).toHaveBeenCalledWith('run-1', 'SELECT_CHARACTER', 'hearthguard'));
     expect(client.newRun).toHaveBeenCalledTimes(1);
 
     const combat = combatState();

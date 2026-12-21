@@ -173,7 +173,7 @@ test('LOBBY-UI 燼光長階大廳帳號：登入、身分、完整一局、錯�
   // 2. 選角、開始冒險、出一張牌 → 重新整理後局面一樣（存在服務端）
   const selected = await fromUi(page, () => page.getByText('爐心騎士').click());
   expect(selected.status).toBe(200);
-  expect(selected.request).toMatchObject({ type: 'SELECT_CHARACTER', payload: 'ironclad' });
+  expect(selected.request).toMatchObject({ type: 'SELECT_CHARACTER', payload: 'hearthguard' });
   const started = await fromUi(page, () => page.getByText('開始冒險').click());
   expect(started.status).toBe(200);
   await expect(page.getByText('當前回合:')).toBeVisible();

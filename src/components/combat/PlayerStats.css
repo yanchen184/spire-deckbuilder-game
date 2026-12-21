@@ -77,29 +77,40 @@
   font-size: 1.2rem;
 }
 
-.orb-slots {
-  display: flex;
-  gap: 6px;
-}
-
-.orb {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
+.pressure-gauge {
   display: flex;
   align-items: center;
-  justify-content: center;
-  font-size: 1.2rem;
-  box-sizing: border-box;
+  gap: 6px;
+  min-width: 0;
 }
 
-.orb.lightning {
-  background-color: #f1c40f;
-  box-shadow: 0 0 8px rgba(241, 196, 15, 0.7);
+.pressure-label {
+  font-size: 0.75rem;
+  color: #f3d9a4;
+  white-space: nowrap;
 }
 
-.orb.empty {
-  border: 2px dashed rgba(255, 255, 255, 0.35);
+.pressure-cells {
+  display: grid;
+  grid-template-columns: repeat(10, 8px);
+  gap: 2px;
+}
+
+.pressure-cell {
+  height: 14px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.pressure-cell.filled {
+  background: linear-gradient(180deg, #ffd27a, #c9a227);
+  box-shadow: 0 0 4px rgba(255, 196, 80, 0.6);
+}
+
+.pressure-value {
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: #ffd27a;
 }
 
 @media (max-width: 600px) {
@@ -168,7 +179,7 @@
       'avatar hp relic'
       'avatar bar bar'
       'status status status'
-      'orbs orbs orbs';
+      'gauge gauge gauge';
     gap: 0 20px;
     align-items: center;
   }
@@ -219,12 +230,12 @@
   }
 
   .player-status-effects:not(:empty),
-  .orb-slots {
+  .pressure-gauge {
     margin-top: 10px;
   }
 
-  .orb-slots {
-    grid-area: orbs;
+  .pressure-gauge {
+    grid-area: gauge;
   }
 }
 
@@ -236,7 +247,7 @@
       'avatar name status'
       'avatar relic status'
       'hp hp hp'
-      'orbs orbs orbs';
+      'gauge gauge gauge';
     gap: 4px 12px;
     align-items: center;
   }
@@ -272,8 +283,8 @@
     margin-bottom: 0;
   }
 
-  .orb-slots {
-    grid-area: orbs;
+  .pressure-gauge {
+    grid-area: gauge;
   }
 
   .relic-description {

@@ -1,46 +1,47 @@
 /**
- * Character data for the game
- * Each character has unique stats and starting deck
+ * 角色資料：起始生命、起始遺物與起始牌組。
  */
 export const charactersData = [
   {
-    id: 'ironclad',
+    id: 'hearthguard',
     name: '爐心騎士',
-    description: '胸口嵌著不熄的爐心，越打越熱。擅長力量與重擊。',
-    maxHealth: 80,
-    relic: 'burning_blood',
-    image: '/assets/characters/ironclad.png',
+    description: '胸口嵌著不熄的爐心。每回合第一擊最重，擅長熱度與格擋反打。',
+    maxHealth: 76,
+    relic: 'stoked_core',
+    image: 'art/heroes/hearthguard.webp',
+    color: '#d9622b',
     startingDeck: [
-      'strike', 'strike', 'strike', 'strike', 'strike',  // 5張斬擊
-      'defend', 'defend', 'defend', 'defend',  // 4張架盾
-      'bash'  // 1張特殊起始牌
+      'ember_strike', 'ember_strike', 'ember_strike', 'ember_strike',
+      'ward', 'ward', 'ward', 'ward',
+      'anvil_drop'
     ]
   },
   {
-    id: 'silent',
+    id: 'ashwalker',
     name: '霧刃旅人',
-    description: '在長階迷霧裡獨行，以淬毒細刃與身法取勝。擅長中毒與閃避。',
-    maxHealth: 70,
-    relic: 'ring_of_the_snake',
-    image: '/assets/characters/silent.png',
+    description: '在長階煙塵裡獨行，用灼燒慢慢燒穿敵人，出牌越多抽得越多。',
+    maxHealth: 68,
+    relic: 'cinder_rhythm',
+    image: 'art/heroes/ashwalker.webp',
+    color: '#5fa39a',
     startingDeck: [
-      'strike', 'strike', 'strike', 'strike', 'strike', // 5張斬擊
-      'defend', 'defend', 'defend', 'defend', 'defend', // 5張架盾
-      'survivor', 'neutralize'  // 2張特殊起始牌
+      'ember_strike', 'ember_strike', 'ember_strike', 'ember_strike',
+      'ward', 'ward', 'ward', 'ward',
+      'ash_dart', 'smoke_veil'
     ]
   },
   {
-    id: 'defect',
-    name: '發條占星師',
-    description: '用發條星盤把雷光凝成雷珠，環繞身旁伺機引爆。擅長雷珠與連鎖。',
-    maxHealth: 75,
-    relic: 'cracked_core',
-    orbSlots: 3,
-    image: '/assets/characters/defect.png',
+    id: 'steamwright',
+    name: '蒸汽匠師',
+    description: '背著黃銅鍋爐上階。蒸汽壓每回合自動化為格擋，也能一口氣洩壓重擊。',
+    maxHealth: 72,
+    relic: 'brass_gauge',
+    image: 'art/heroes/steamwright.webp',
+    color: '#c9a227',
     startingDeck: [
-      'strike', 'strike', 'strike', 'strike', // 4張斬擊
-      'defend', 'defend', 'defend', 'defend', // 4張架盾
-      'zap', 'dualcast' // 2張特殊起始牌
+      'ember_strike', 'ember_strike', 'ember_strike', 'ember_strike',
+      'ward', 'ward', 'ward', 'ward',
+      'stoke_boiler', 'vent_blast'
     ]
   }
 ];

@@ -7,17 +7,17 @@ import { createAdClock, MIDGAME_INTERVAL_MS, REWARDED_GAP_MS } from '../adPolicy
 
 describe('progress', () => {
   test('a new run counts once and remembers the hero', () => {
-    const start = startRunState('silent', 7);
+    const start = startRunState('ashwalker', 7);
     const p = applyTransition(defaultProgress(), initialState, start);
     expect(p.runs).toBe(1);
-    expect(p.lastHero).toBe('silent');
+    expect(p.lastHero).toBe('ashwalker');
     expect(p.bestFloor).toBe(1);
     expect(p.cardsSeen.length).toBeGreaterThan(0);
     expect(applyTransition(p, start, start).runs).toBe(1);
   });
 
   test('winning a fight, dying and reviving update the stats', () => {
-    const fight = startRunState('ironclad', 3);
+    const fight = startRunState('hearthguard', 3);
     const won = { ...fight, gameState: GAME_STATE.VICTORY };
     let p = applyTransition(defaultProgress(), fight, won);
     expect(p.enemiesDefeated).toBe(1);
@@ -33,7 +33,7 @@ describe('progress', () => {
   });
 
   test('daily runs track the streak across consecutive days', () => {
-    const start = startRunState('defect', dailySeed('2026-12-20'));
+    const start = startRunState('steamwright', dailySeed('2026-12-20'));
     let p = applyTransition(defaultProgress(), initialState, start, { mode: 'daily', date: '2026-12-20' });
     expect(p.daily).toMatchObject({ streak: 1, played: 1, bestDate: '2026-12-20', bestFloor: 1 });
     p = applyTransition(p, initialState, { ...start, seed: 99 }, { mode: 'daily', date: '2026-12-21' });
@@ -49,16 +49,16 @@ describe('progress', () => {
   });
 
   test('heroes unlock by best floor', () => {
-    expect(isHeroUnlocked(defaultProgress(), 'ironclad')).toBe(true);
-    expect(isHeroUnlocked(defaultProgress(), 'silent')).toBe(false);
-    expect(isHeroUnlocked({ ...defaultProgress(), bestFloor: 5 }, 'silent')).toBe(true);
+    expect(isHeroUnlocked(defaultProgress(), 'hearthguard')).toBe(true);
+    expect(isHeroUnlocked(defaultProgress(), 'ashwalker')).toBe(false);
+    expect(isHeroUnlocked({ ...defaultProgress(), bestFloor: 5 }, 'ashwalker')).toBe(true);
   });
 
   test('corrupt saves fall back to defaults', () => {
     expect(parseProgress('{oops')).toEqual(defaultProgress());
     expect(parseProgress(JSON.stringify({ runs: 4 })).runs).toBe(4);
     expect(parseRun('nope')).toBeNull();
-    const state = startRunState('ironclad', 1);
+    const state = startRunState('hearthguard', 1);
     expect(parseRun(JSON.stringify({ mode: 'normal', state }))?.state.floor).toBe(1);
     expect(isSavable({ ...state, isPlayerTurn: false })).toBe(false);
   });

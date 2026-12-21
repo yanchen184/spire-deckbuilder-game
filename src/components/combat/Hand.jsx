@@ -22,7 +22,7 @@ const Hand = ({ cards, onCardPlay, energy }) => {
           <Card 
             card={card} 
             onClick={() => onCardPlay(card)} 
-            disabled={energy < card.energy}
+            disabled={card.unplayable || energy < card.energy}
           />
         </div>
       ))}

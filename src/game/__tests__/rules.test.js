@@ -3,14 +3,14 @@ import { absorbDamage, attackDamage, blockAmount, enemyAttackDamage, tickDebuffs
 describe('attackDamage', () => {
   test.each([
     [6, {}, {}, 6],
-    [6, {}, { vulnerable: 1 }, 9],
-    [7, {}, { vulnerable: 2 }, 10],
-    [8, { weak: 1 }, {}, 6],
-    [11, { weak: 1 }, {}, 8],
-    [10, { weak: 1 }, { vulnerable: 1 }, 11],
+    [6, {}, { vulnerable: 1 }, 8],
+    [7, {}, { vulnerable: 2 }, 9],
+    [8, { weak: 1 }, {}, 5],
+    [11, { weak: 1 }, {}, 7],
+    [10, { weak: 1 }, { vulnerable: 1 }, 9],
     [6, { weak: 0 }, { vulnerable: 0 }, 6],
     [8, { strength: 2 }, {}, 10],
-    [8, { strength: 2, weak: 1 }, { vulnerable: 1 }, 11],
+    [8, { strength: 2, weak: 1 }, { vulnerable: 1 }, 9],
   ])('基礎 %i、攻擊者 %j、目標 %j → %i', (base, attacker, target, expected) => {
     expect(attackDamage(base, attacker, target)).toBe(expected);
   });
@@ -28,9 +28,9 @@ describe('absorbDamage', () => {
   });
 });
 
-test('enemyAttackDamage 套用敵人力量、虛弱與玩家易傷；意圖沒有傷害時為 null', () => {
-  expect(enemyAttackDamage({ intent: { damage: 8 }, weak: 1 }, { vulnerable: 0 })).toBe(6);
-  expect(enemyAttackDamage({ intent: { damage: 8 } }, { vulnerable: 1 })).toBe(12);
+test('enemyAttackDamage 套用敵人熱度、悶熄與玩家龜裂；意圖沒有傷害時為 null', () => {
+  expect(enemyAttackDamage({ intent: { damage: 8 }, weak: 1 }, { vulnerable: 0 })).toBe(5);
+  expect(enemyAttackDamage({ intent: { damage: 8 } }, { vulnerable: 1 })).toBe(11);
   expect(enemyAttackDamage({ intent: { damage: 5 }, strength: 3 }, {})).toBe(8);
   expect(enemyAttackDamage({ intent: { block: 6 } }, {})).toBeNull();
   expect(enemyAttackDamage({}, {})).toBeNull();

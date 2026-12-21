@@ -1,333 +1,345 @@
 /**
- * Card data for the game
- * Cards are divided into three types: Attack, Skill, and Power
+ * 卡牌資料。效果欄位由 src/game/cardEffects.js 依序結算：
+ * damage×hits（攻擊）→ block → cracked / smothered / burn（給敵人）→ heat / poise（自身）
+ * → pressure → draw → blockNextTurn。特殊欄位：
+ * - comboBonus：本回合已出 comboAfter 張以上時，damage 加上 comboBonus。
+ * - blockAsDamage：先結算 block，再造成等同目前格擋的傷害。
+ * - ventPressure：傷害為 Pressure × ventPressure，之後 Pressure 歸零。
+ * - keepPressure：搭配 ventPressure，打出後蒸汽壓不歸零。
+ * - unplayable：不能打出。
  */
 export const cardsData = [
-  // 基礎牌 - 共用
+  // 共用基礎牌
   {
-    id: 'strike',
-    name: '斬擊',
+    id: 'ember_strike',
+    name: '燼火斬',
     type: 'attack',
     rarity: 'basic',
     energy: 1,
-    value: 6,
-    description: '造成 6 點傷害。',
-    image: '/assets/cards/strike.png',
+    damage: 7,
+    description: '造成 7 點傷害。',
     target: 'enemy'
   },
   {
-    id: 'defend',
-    name: '架盾',
+    id: 'ward',
+    name: '護壁',
     type: 'skill',
     rarity: 'basic',
     energy: 1,
-    value: 5,
-    description: '獲得 5 點格擋。',
-    image: '/assets/cards/defend.png',
-    target: 'self',
-    effect: 'block'
+    block: 6,
+    description: '獲得 6 點格擋。',
+    target: 'self'
   },
-  
-  // 爐心騎士牌
+
+  // 起始特殊牌
   {
-    id: 'bash',
-    name: '震盪錘',
+    id: 'anvil_drop',
+    character: 'hearthguard',
+    name: '鐵砧落',
     type: 'attack',
     rarity: 'basic',
     energy: 2,
-    value: 8,
-    description: '造成 8 點傷害。給予目標 2 層易傷。',
-    image: '/assets/cards/bash.png',
-    target: 'enemy',
-    effect: 'vulnerable',
-    effectValue: 2
-  },
-  {
-    id: 'anger',
-    character: 'ironclad',
-    name: '燎原斬',
-    type: 'attack',
-    rarity: 'common',
-    energy: 0,
-    value: 6,
-    description: '造成 6 點傷害。將該牌的一張複製加入你的棄牌堆。',
-    image: '/assets/cards/anger.png',
-    target: 'enemy',
-    effect: 'copy'
-  },
-  {
-    id: 'bodyslam',
-    character: 'ironclad',
-    name: '盾牌衝撞',
-    type: 'attack',
-    rarity: 'common',
-    energy: 1,
-    value: 0,
-    description: '造成等同於你當前格擋值的傷害。',
-    image: '/assets/cards/bodyslam.png',
-    target: 'enemy',
-    effect: 'dynamic',
-    dynamicStat: 'block'
-  },
-  {
-    id: 'inflame',
-    character: 'ironclad',
-    name: '爐心鼓動',
-    type: 'power',
-    rarity: 'uncommon',
-    energy: 1,
-    description: '獲得 2 點力量。',
-    image: '/assets/cards/inflame.png',
-    target: 'self',
-    effect: 'strength',
-    effectValue: 2
-  },
-  
-  {
-    id: 'twinstrike',
-    character: 'ironclad',
-    name: '雙刃連擊',
-    type: 'attack',
-    rarity: 'common',
-    energy: 1,
-    value: 5,
-    hits: 2,
-    description: '造成 5 點傷害 2 次。',
+    damage: 10,
+    cracked: 1,
+    block: 3,
+    description: '造成 10 點傷害，給予 1 層龜裂。獲得 3 點格擋。',
     target: 'enemy'
   },
   {
-    id: 'ironwave',
-    character: 'ironclad',
-    name: '攻守一式',
+    id: 'ash_dart',
+    character: 'ashwalker',
+    name: '灰燼飛鏢',
+    type: 'attack',
+    rarity: 'basic',
+    energy: 0,
+    damage: 3,
+    burn: 2,
+    description: '造成 3 點傷害，給予 2 層灼燒。',
+    target: 'enemy'
+  },
+  {
+    id: 'smoke_veil',
+    character: 'ashwalker',
+    name: '煙幕',
+    type: 'skill',
+    rarity: 'basic',
+    energy: 1,
+    block: 6,
+    draw: 1,
+    description: '獲得 6 點格擋，抽 1 張牌。',
+    target: 'self'
+  },
+  {
+    id: 'stoke_boiler',
+    character: 'steamwright',
+    name: '添煤加壓',
+    type: 'skill',
+    rarity: 'basic',
+    energy: 1,
+    pressure: 4,
+    block: 3,
+    description: '獲得 4 點蒸汽壓與 3 點格擋。',
+    target: 'self'
+  },
+  {
+    id: 'vent_blast',
+    character: 'steamwright',
+    name: '洩壓衝擊',
+    type: 'attack',
+    rarity: 'basic',
+    energy: 1,
+    damage: 0,
+    ventPressure: 3,
+    description: '造成蒸汽壓 ×3 的傷害，然後蒸汽壓歸零。',
+    target: 'enemy'
+  },
+
+  // 爐心騎士
+  {
+    id: 'follow_through',
+    character: 'hearthguard',
+    name: '順勢斬',
+    type: 'attack',
+    rarity: 'common',
+    energy: 0,
+    damage: 4,
+    comboAfter: 2,
+    comboBonus: 4,
+    description: '造成 4 點傷害。本回合已出 2 張牌以上時多 4 點。',
+    target: 'enemy'
+  },
+  {
+    id: 'bulwark_charge',
+    character: 'hearthguard',
+    name: '堡壘衝撞',
+    type: 'attack',
+    rarity: 'uncommon',
+    energy: 2,
+    damage: 0,
+    block: 6,
+    blockAsDamage: true,
+    description: '獲得 6 點格擋，再造成等同你目前格擋的傷害。',
+    target: 'enemy'
+  },
+  {
+    id: 'stoke_core',
+    character: 'hearthguard',
+    name: '添火',
+    type: 'power',
+    rarity: 'uncommon',
+    energy: 2,
+    heat: 3,
+    description: '獲得 3 點熱度。',
+    target: 'self'
+  },
+  {
+    id: 'hammer_rhythm',
+    character: 'hearthguard',
+    name: '錘律',
     type: 'attack',
     rarity: 'common',
     energy: 1,
-    value: 5,
+    damage: 3,
+    hits: 3,
+    description: '造成 3 點傷害 3 次。',
+    target: 'enemy'
+  },
+  {
+    id: 'guard_swing',
+    character: 'hearthguard',
+    name: '護身揮擊',
+    type: 'attack',
+    rarity: 'common',
+    energy: 1,
+    damage: 6,
+    block: 4,
+    description: '造成 6 點傷害，獲得 4 點格擋。',
+    target: 'enemy'
+  },
+  {
+    id: 'smother_slam',
+    character: 'hearthguard',
+    name: '悶燼摔',
+    type: 'attack',
+    rarity: 'common',
+    energy: 2,
+    damage: 13,
+    smothered: 1,
+    description: '造成 13 點傷害，給予 1 層悶熄。',
+    target: 'enemy'
+  },
+  {
+    id: 'forge_wall',
+    character: 'hearthguard',
+    name: '鍛壁',
+    type: 'skill',
+    rarity: 'common',
+    energy: 2,
+    block: 14,
+    description: '獲得 14 點格擋。',
+    target: 'self'
+  },
+
+  // 霧刃旅人
+  {
+    id: 'cinder_prick',
+    character: 'ashwalker',
+    name: '燼刺',
+    type: 'attack',
+    rarity: 'common',
+    energy: 1,
+    damage: 5,
+    burn: 3,
+    description: '造成 5 點傷害，給予 3 層灼燒。',
+    target: 'enemy'
+  },
+  {
+    id: 'ash_step',
+    character: 'ashwalker',
+    name: '灰步',
+    type: 'skill',
+    rarity: 'common',
+    energy: 1,
     block: 5,
-    description: '獲得 5 點格擋。造成 5 點傷害。',
+    blockNextTurn: 3,
+    description: '獲得 5 點格擋。下回合獲得 3 點格擋。',
+    target: 'self'
+  },
+  {
+    id: 'choking_jab',
+    character: 'ashwalker',
+    name: '嗆煙擊',
+    type: 'attack',
+    rarity: 'common',
+    energy: 1,
+    damage: 6,
+    smothered: 2,
+    description: '造成 6 點傷害，給予 2 層悶熄。',
     target: 'enemy'
   },
   {
-    id: 'clothesline',
-    character: 'ironclad',
-    name: '掃腿重摔',
-    type: 'attack',
-    rarity: 'common',
-    energy: 2,
-    value: 12,
-    description: '造成 12 點傷害。給予目標 2 層虛弱。',
-    target: 'enemy',
-    effect: 'weak',
-    effectValue: 2
-  },
-
-  {
-    id: 'shrugitoff',
-    character: 'ironclad',
-    name: '咬牙硬撐',
+    id: 'kindle',
+    character: 'ashwalker',
+    name: '點燃',
     type: 'skill',
-    rarity: 'common',
+    rarity: 'uncommon',
     energy: 1,
-    value: 8,
-    description: '獲得 8 點格擋。',
-    target: 'self',
-    effect: 'block'
-  },
-
-  // 霧刃旅人牌
-  {
-    id: 'neutralize',
-    name: '霧針',
-    type: 'attack',
-    rarity: 'basic',
-    energy: 0,
-    value: 3,
-    description: '造成 3 點傷害。給予目標 1 層虛弱。',
-    image: '/assets/cards/neutralize.png',
-    target: 'enemy',
-    effect: 'weak',
-    effectValue: 1
+    burn: 4,
+    description: '給予 4 層灼燒。',
+    target: 'enemy'
   },
   {
-    id: 'poisonedstab',
-    character: 'silent',
-    name: '淬毒刺',
-    type: 'attack',
-    rarity: 'common',
-    energy: 1,
-    value: 6,
-    description: '造成 6 點傷害。給予目標 3 層中毒。',
-    image: '/assets/cards/poisonedstab.png',
-    target: 'enemy',
-    effect: 'poison',
-    effectValue: 3
-  },
-  {
-    id: 'dodge',
-    character: 'silent',
-    name: '殘影步',
-    type: 'skill',
-    rarity: 'common',
-    energy: 1,
-    value: 4,
-    description: '獲得 4 點格擋。下回合再獲得 4 點格擋。',
-    image: '/assets/cards/dodge.png',
-    target: 'self',
-    effect: 'block',
-    secondaryEffect: 'blockNextTurn',
-    secondaryValue: 4
-  },
-  
-  {
-    id: 'survivor',
-    name: '伏身',
-    type: 'skill',
-    rarity: 'basic',
-    energy: 1,
-    value: 8,
-    description: '獲得 8 點格擋。',
-    target: 'self',
-    effect: 'block'
-  },
-  {
-    id: 'suckerpunch',
-    character: 'silent',
-    name: '冷拳',
-    type: 'attack',
-    rarity: 'common',
-    energy: 1,
-    value: 7,
-    description: '造成 7 點傷害。給予目標 1 層虛弱。',
-    target: 'enemy',
-    effect: 'weak',
-    effectValue: 1
-  },
-  {
-    id: 'deadlypoison',
-    character: 'silent',
-    name: '蝕骨毒霧',
-    type: 'skill',
-    rarity: 'common',
-    energy: 1,
-    description: '給予目標 5 層中毒。',
-    target: 'enemy',
-    effect: 'poison',
-    effectValue: 5
-  },
-  {
-    id: 'footwork',
-    character: 'silent',
-    name: '輕身術',
+    id: 'poised_stance',
+    character: 'ashwalker',
+    name: '沉著架式',
     type: 'power',
     rarity: 'uncommon',
     energy: 1,
-    description: '獲得 2 點敏捷。',
-    target: 'self',
-    effect: 'dexterity',
-    effectValue: 2
+    poise: 2,
+    description: '獲得 2 點沉著。',
+    target: 'self'
   },
-
   {
-    id: 'slice',
-    character: 'silent',
-    name: '薄刃',
+    id: 'quick_ember',
+    character: 'ashwalker',
+    name: '速燼',
     type: 'attack',
     rarity: 'common',
     energy: 0,
-    value: 6,
-    description: '造成 6 點傷害。',
+    damage: 5,
+    description: '造成 5 點傷害。',
     target: 'enemy'
   },
   {
-    id: 'daggerthrow',
-    character: 'silent',
-    name: '擲刃',
+    id: 'flicker_knife',
+    character: 'ashwalker',
+    name: '閃刃',
     type: 'attack',
     rarity: 'common',
     energy: 1,
-    value: 9,
-    description: '造成 9 點傷害。',
+    damage: 7,
+    draw: 1,
+    description: '造成 7 點傷害，抽 1 張牌。',
     target: 'enemy'
   },
 
-  // 發條占星師牌
+  // 蒸汽匠師
   {
-    id: 'zap',
-    name: '引雷',
-    type: 'skill',
-    rarity: 'basic',
+    id: 'pressure_shot',
+    character: 'steamwright',
+    name: '壓射',
+    type: 'attack',
+    rarity: 'common',
     energy: 1,
-    description: '凝聚 1 顆雷珠。',
-    image: '/assets/cards/zap.png',
-    target: 'self',
-    effect: 'channel',
-    effectValue: 'lightning'
+    damage: 8,
+    pressure: 2,
+    description: '造成 8 點傷害，獲得 2 點蒸汽壓。',
+    target: 'enemy'
   },
   {
-    id: 'dualcast',
-    name: '雙重共鳴',
-    type: 'skill',
-    rarity: 'basic',
-    energy: 1,
-    description: '引爆你最右側的雷珠 2 次。',
-    image: '/assets/cards/dualcast.png',
-    target: 'self',
-    effect: 'evoke',
-    effectValue: 2
+    id: 'rivet_burst',
+    character: 'steamwright',
+    name: '鉚釘連射',
+    type: 'attack',
+    rarity: 'common',
+    energy: 0,
+    damage: 3,
+    hits: 2,
+    description: '造成 3 點傷害 2 次。',
+    target: 'enemy'
   },
   {
-    id: 'ballLightning',
-    character: 'defect',
-    name: '雷珠彈',
+    id: 'brass_plating',
+    character: 'steamwright',
+    name: '黃銅護板',
+    type: 'skill',
+    rarity: 'common',
+    energy: 1,
+    block: 7,
+    pressure: 1,
+    description: '獲得 7 點格擋與 1 點蒸汽壓。',
+    target: 'self'
+  },
+  {
+    id: 'safety_valve',
+    character: 'steamwright',
+    name: '安全閥',
     type: 'attack',
     rarity: 'uncommon',
     energy: 1,
-    value: 7,
-    description: '造成 7 點傷害。凝聚 1 顆雷珠。',
-    image: '/assets/cards/balllightning.png',
-    target: 'enemy',
-    effect: 'channel',
-    effectValue: 'lightning'
-  },
-
-  {
-    id: 'beamcell',
-    character: 'defect',
-    name: '聚焦光束',
-    type: 'attack',
-    rarity: 'common',
-    energy: 0,
-    value: 3,
-    description: '造成 3 點傷害。給予目標 1 層易傷。',
-    target: 'enemy',
-    effect: 'vulnerable',
-    effectValue: 1
+    damage: 0,
+    ventPressure: 2,
+    keepPressure: true,
+    description: '造成蒸汽壓 ×2 的傷害，蒸汽壓不會歸零。',
+    target: 'enemy'
   },
   {
-    id: 'leap',
-    character: 'defect',
-    name: '齒輪護殼',
+    id: 'overpressure',
+    character: 'steamwright',
+    name: '超壓',
     type: 'skill',
-    rarity: 'common',
+    rarity: 'uncommon',
     energy: 1,
-    value: 9,
-    description: '獲得 9 點格擋。',
-    target: 'self',
-    effect: 'block'
+    pressure: 4,
+    exhaust: true,
+    description: '獲得 4 點蒸汽壓。消耗。',
+    target: 'self'
   },
 
-  // 狀態牌：由敵人塞進牌堆，戰鬥結束後消失
+  // 狀態牌：由敵人塞進棄牌堆，戰鬥結束後消失
   {
-    id: 'slimed',
-    name: '焦油',
+    id: 'soot',
+    name: '煤灰',
     type: 'status',
     rarity: 'special',
-    energy: 1,
-    description: '消耗。',
-    target: 'self',
-    exhaust: true
+    energy: 0,
+    unplayable: true,
+    description: '無法打出。',
+    target: 'self'
   }
 ];
+
+export const cardById = (id) => cardsData.find((card) => card.id === id);
 
 // 卡牌稀有度映射
 export const CARD_RARITY = {
