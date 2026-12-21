@@ -1,5 +1,6 @@
 import React from 'react';
 import './EnergyDisplay.css';
+import { tr } from '../../i18n';
 
 const EnergyDisplay = ({ energy, maxEnergy }) => {
   // 生成能量球
@@ -23,7 +24,7 @@ const EnergyDisplay = ({ energy, maxEnergy }) => {
         {energyOrbs}
       </div>
       <div className="energy-text">
-        {energy} / {maxEnergy} 能量
+        {energy} / {maxEnergy} {tr('能量', 'Energy')}
       </div>
     </div>
   );

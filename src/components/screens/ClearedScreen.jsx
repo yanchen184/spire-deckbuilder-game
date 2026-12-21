@@ -1,5 +1,8 @@
 import React from 'react';
 import { useGameContext } from '../../contexts/GameContext';
+import { tr } from '../../i18n';
+import { charName, enemyName } from '../../i18n/text';
+import { Extras } from '../../contexts/ExtrasContext';
 import './ResultScreen.css';
 
 const ClearedScreen = () => {
@@ -7,30 +10,35 @@ const ClearedScreen = () => {
 
   return (
     <div className="result-screen cleared">
-      <h2 className="result-title">通關！</h2>
-      <p className="result-message">你擊敗了 {currentEnemy.name}，登上第 {floor} 層頂端。</p>
+      <h2 className="result-title">{tr('通關！', 'Summit Reached!')}</h2>
+      <p className="result-message">{tr(
+        `你擊敗了 ${currentEnemy.name}，登上第 ${floor} 層頂端。`,
+        `You defeated ${enemyName(currentEnemy)} and reached the top of floor ${floor}.`
+      )}</p>
 
       <div className="character-stats">
         <div className="stat-row">
-          <span className="stat-label">角色</span>
-          <span className="stat-value">{player.name}</span>
+          <span className="stat-label">{tr('角色', 'Hero')}</span>
+          <span className="stat-value">{charName(player)}</span>
         </div>
         <div className="stat-row">
-          <span className="stat-label">剩餘生命</span>
+          <span className="stat-label">{tr('剩餘生命', 'HP left')}</span>
           <span className="stat-value">{player.currentHealth} / {player.maxHealth}</span>
         </div>
         <div className="stat-row">
-          <span className="stat-label">金幣</span>
-          <span className="stat-value">{gold}{reward ? `（本場 +${reward.gold}）` : ''}</span>
+          <span className="stat-label">{tr('金幣', 'Gold')}</span>
+          <span className="stat-value">{gold}{reward ? tr(`（本場 +${reward.gold}）`, ` (+${reward.gold} this fight)`) : ''}</span>
         </div>
         <div className="stat-row">
-          <span className="stat-label">牌組</span>
-          <span className="stat-value">{piles.deck} 張</span>
+          <span className="stat-label">{tr('牌組', 'Deck')}</span>
+          <span className="stat-value">{tr(`${piles.deck} 張`, `${piles.deck} cards`)}</span>
         </div>
       </div>
 
+      <Extras at="cleared" />
+
       <button className="restart-button" onClick={restartGame}>
-        再玩一次
+        {tr('再玩一次', 'Play Again')}
       </button>
     </div>
   );

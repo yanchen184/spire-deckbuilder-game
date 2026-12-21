@@ -1,0 +1,19 @@
+{
+  "browser": "chrome",
+  "outcome": "lost",
+  "floorsSeen": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "sdkEvents": [
+    "game loading start",
+    "game loading stop",
+    "gameplay start",
+    "gameplay stop",
+    "midgame ad"
+  ],
+  "errors": []
+}

@@ -1,3 +1,6 @@
+import { tr } from '../i18n/index.js';
+import { enemyName } from '../i18n/text.js';
+
 /**
  * 敵人招式（原作第一幕、進階 0）。
  * 每個招式是一個意圖物件，欄位只描述效果：damage×hits、block、strength、ritual、enrage、sharpHide、
@@ -154,13 +157,13 @@ export const reactToHpLoss = (before, after, { isAttack }) => {
   if (after.id === 'louse' && isAttack && after.curlUp > 0) {
     return {
       enemy: { ...after, block: after.block + after.curlUp, curlUp: 0 },
-      messages: [`${after.name} 蜷起身子，獲得 ${after.curlUp} 點格擋`]
+      messages: [tr(`${after.name} 蜷起身子，獲得 ${after.curlUp} 點格擋`, `${enemyName(after)} curls up and gains ${after.curlUp} Block`)]
     };
   }
   if (after.id === 'lagavulin' && after.asleep) {
     return {
       enemy: { ...after, asleep: false, metallicize: 0, intent: MOVES.lagavulin.stun },
-      messages: [`${after.name} 被打醒了，這回合陷入暈眩`]
+      messages: [tr(`${after.name} 被打醒了，這回合陷入暈眩`, `${enemyName(after)} wakes up and is stunned this turn`)]
     };
   }
   if (after.id === 'guardian' && after.mode === 'offensive') {
@@ -175,7 +178,7 @@ export const reactToHpLoss = (before, after, { isAttack }) => {
         block: after.block + GUARDIAN_DEFENSIVE_BLOCK,
         intent: MOVES.guardian.close_up
       },
-      messages: [`${after.name} 切換為防禦形態，獲得 ${GUARDIAN_DEFENSIVE_BLOCK} 點格擋`]
+      messages: [tr(`${after.name} 切換為防禦形態，獲得 ${GUARDIAN_DEFENSIVE_BLOCK} 點格擋`, `${enemyName(after)} shifts to Defensive Mode and gains ${GUARDIAN_DEFENSIVE_BLOCK} Block`)]
     };
   }
   return { enemy: after, messages: [] };

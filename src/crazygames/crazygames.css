@@ -1,0 +1,392 @@
+/* CrazyGames 版專用樣式：主選單、rewarded 選項、教學提示、提示訊息，以及 800×450 下的最小字級。 */
+
+.cg-root {
+  min-height: 100vh;
+  --cg-gold: #f5b942;
+  --cg-ember: #e8643c;
+  --cg-panel: rgba(28, 32, 44, 0.92);
+}
+
+.cg-root button {
+  min-height: 40px;
+  font-size: 14px;
+}
+
+.cg-root button:focus-visible {
+  outline: 2px solid var(--cg-gold);
+  outline-offset: 2px;
+}
+
+/* ---- 一局中的版面：拿掉頁尾、縮小標題，讓戰鬥畫面塞進 16:9 小視窗 ---- */
+.cg-root .app-footer,
+.cg-root .app-header .version {
+  display: none;
+}
+
+.cg-root .app-header {
+  padding: 4px 16px;
+}
+
+.cg-root .app-header h1 {
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.cg-root .app-toolbar {
+  margin-top: 6px;
+  padding: 0 16px;
+}
+
+.cg-root .game-container {
+  padding: 8px 16px;
+}
+
+/* 既有元件裡低於 11px 的字 */
+.cg-root .card:not(.disabled):after,
+.cg-root .card-type,
+.cg-root .log-time {
+  font-size: 11px;
+}
+
+html[lang='en'] .card:not(.disabled):after {
+  content: 'Double-click';
+}
+
+.cg-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cg-tag {
+  font-size: 13px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(245, 185, 66, 0.18);
+  color: var(--cg-gold);
+}
+
+.cg-ghost {
+  background: transparent;
+  border: 1px solid rgba(236, 240, 241, 0.35);
+}
+
+.cg-ghost:hover:not(:disabled) {
+  background: rgba(236, 240, 241, 0.1);
+}
+
+.cg-primary,
+.cg-primary-sm {
+  background: linear-gradient(180deg, var(--cg-gold), var(--cg-ember));
+  color: #1b1208;
+  font-weight: 700;
+}
+
+.cg-root .cg-primary {
+  min-height: 56px;
+  font-size: 22px;
+  padding: 10px 28px;
+  border-radius: 12px;
+  width: 100%;
+}
+
+.cg-primary:hover:not(:disabled),
+.cg-primary-sm:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.cg-secondary {
+  background: #3d4a63;
+  width: 100%;
+}
+
+.cg-secondary:hover:not(:disabled) {
+  background: #4b5b78;
+}
+
+/* ---- rewarded 選項 ---- */
+.cg-offer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.cg-rewarded {
+  background: #1f6f4a;
+  border: 1px solid #39b37a;
+  font-weight: 700;
+}
+
+.cg-rewarded:hover:not(:disabled) {
+  background: #278a5c;
+}
+
+.cg-offer-note {
+  font-size: 13px;
+  color: #f0c9a0;
+  text-align: center;
+}
+
+.cg-bonus {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.cg-bonus-cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* ---- 教學提示：不擋住手牌與結束回合 ---- */
+.cg-coach {
+  position: fixed;
+  top: 64px;
+  right: 16px;
+  z-index: 50;
+  width: min(320px, calc(100vw - 32px));
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--cg-panel);
+  border: 1px solid rgba(245, 185, 66, 0.5);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.cg-coach-step {
+  font-size: 12px;
+  color: var(--cg-gold);
+}
+
+.cg-coach-text {
+  font-size: 14px;
+  margin: 4px 0 10px;
+}
+
+.cg-coach-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ---- 主選單 ---- */
+.cg-home {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.cg-home-head {
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.cg-home-head h1 {
+  font-size: 40px;
+  letter-spacing: 0.04em;
+  color: var(--cg-gold);
+  text-shadow: 0 2px 12px rgba(232, 100, 60, 0.55);
+}
+
+.cg-home-head p {
+  font-size: 15px;
+  opacity: 0.85;
+}
+
+.cg-home-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.cg-panel {
+  background: var(--cg-panel);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cg-panel h2 {
+  font-size: 17px;
+  color: var(--cg-gold);
+}
+
+.cg-panel p {
+  font-size: 13px;
+}
+
+.cg-heroes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.cg-root .cg-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  background: #2a3142;
+  border: 2px solid transparent;
+}
+
+.cg-hero.is-on {
+  border-color: var(--cg-gold);
+  background: #353e54;
+}
+
+.cg-hero:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cg-hero-badge {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.cg-hero-name {
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.cg-hero-sub {
+  font-size: 11px;
+  opacity: 0.8;
+  text-align: center;
+}
+
+.cg-achievements ul {
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 8px;
+  max-height: 210px;
+  overflow-y: auto;
+}
+
+.cg-achievements li {
+  font-size: 12px;
+  opacity: 0.6;
+  line-height: 1.3;
+}
+
+.cg-achievements li.is-done {
+  opacity: 1;
+  color: var(--cg-gold);
+}
+
+.cg-achievements li small {
+  display: block;
+  font-size: 11px;
+  color: var(--text-color);
+  opacity: 0.75;
+}
+
+.cg-stats {
+  opacity: 0.85;
+}
+
+/* ---- 提示訊息 ---- */
+.cg-toasts {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 60;
+  pointer-events: none;
+}
+
+.cg-toast {
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(20, 22, 30, 0.95);
+  border: 1px solid var(--cg-gold);
+  color: var(--cg-gold);
+  font-size: 14px;
+  animation: cg-toast-in 0.25s ease-out;
+}
+
+@keyframes cg-toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cg-toast { animation: none; }
+}
+
+/* 矮視窗（800×450 等）：主選單三欄縮緊 */
+@media (max-height: 560px) {
+  .cg-home { padding: 8px 12px; }
+  .cg-home-head { margin-bottom: 6px; }
+  .cg-home-head h1 { font-size: 26px; }
+  .cg-home-head p { font-size: 12px; }
+  .cg-panel { padding: 8px; gap: 6px; }
+  .cg-root .cg-primary { min-height: 46px; font-size: 18px; padding: 6px 16px; }
+  .cg-hero-badge { width: 28px; height: 28px; font-size: 13px; }
+  .cg-achievements ul { max-height: 190px; grid-template-columns: 1fr; }
+}
+
+/* 直向手機：主選單改單欄 */
+@media (max-width: 700px) {
+  .cg-home-grid { grid-template-columns: 1fr; }
+  .cg-coach { top: auto; bottom: 12px; }
+}
+
+/* 矮的橫向視窗（800×450 起）：戰鬥畫面不捲動就看得到雙方、手牌與結束回合 */
+@media (min-width: 600px) and (max-height: 600px) {
+  .cg-root .app-header { display: none; }
+  .cg-root .app-toolbar { margin-top: 4px; padding: 0 12px; }
+  .cg-root .app-toolbar button { min-height: 30px; padding: 2px 10px; font-size: 13px; }
+  .cg-root .game-container { padding: 4px 12px; }
+  .cg-root .combat-screen { gap: 4px; }
+  .cg-root .combat-header { padding: 2px 12px; font-size: 15px; }
+  .cg-root .battlefield { gap: 8px; }
+  .cg-root .player-area,
+  .cg-root .enemy-area { padding: 4px 10px; }
+  .cg-root .player-area .avatar-placeholder,
+  .cg-root .enemy-area .avatar-placeholder { width: 40px; height: 40px; font-size: 20px; }
+  .cg-root .player-name,
+  .cg-root .enemy-name { font-size: 16px; line-height: 1.2; }
+  .cg-root .relic-description { display: none; }
+  .cg-root .log-container { max-height: 30px; padding: 2px 12px; }
+  .cg-root .log-entry { font-size: 13px; padding: 2px 6px; }
+  .cg-root .hand { min-height: 0; padding-top: 4px; }
+  .cg-root .hand-container { padding: 0; }
+  .cg-root .card { width: 120px; height: 156px; }
+  .cg-root .enemy-intent { padding: 4px 8px; }
+  .cg-root .intent-name { font-size: 13px; }
+  .cg-root .intent-text { font-size: 18px; }
+  .cg-root .health-text { font-size: 15px; }
+  .cg-root .player-relic { padding: 4px 8px; font-size: 13px; }
+  .cg-root .pile { padding: 4px 8px; font-size: 13px; }
+  .cg-root .end-turn-button { min-height: 36px; padding: 4px 16px; font-size: 15px; }
+  .cg-root .card-header { padding: 4px 6px; }
+  .cg-root .card-name { font-size: 14px; max-width: 84px; }
+  .cg-root .card-energy { width: 24px; height: 24px; font-size: 14px; }
+  .cg-root .card-body { padding: 4px 6px; }
+  .cg-root .card-type { font-size: 11px; margin-bottom: 2px; }
+  .cg-root .card-description { font-size: 12px; line-height: 1.3; }
+  .cg-root .card-container:hover > .card,
+  .cg-root .card-container:hover > .card.disabled { transform: translateY(-12px) scale(1.05) !important; }
+}

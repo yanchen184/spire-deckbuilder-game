@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useGameContext } from '../../contexts/GameContext';
 import { charactersData } from '../../data/characters';
 import { RELICS } from '../../game/relics';
+import { tr } from '../../i18n';
+import { charDesc, charName, relicName } from '../../i18n/text';
 import './StartScreen.css';
 
 const StartScreen = () => {
@@ -22,7 +24,7 @@ const StartScreen = () => {
   return (
     <div className="start-screen">
       <div className="title-container">
-        <h2 className="title">選擇你的角色</h2>
+        <h2 className="title">{tr('選擇你的角色', 'Choose your hero')}</h2>
       </div>
       
       <div className="characters-container">
@@ -44,14 +46,14 @@ const StartScreen = () => {
                     character.id === 'silent' ? '#2ecc71' : '#3498db'
                 }}
               >
-                {character.name.substring(0, 1)}
+                {charName(character).substring(0, 1)}
               </div>
             </div>
             <div className="character-info">
-              <h3>{character.name}</h3>
-              <p className="health">生命: {character.maxHealth}</p>
-              <p className="description">{character.description}</p>
-              {RELICS[character.relic] && <p className="relic">遺物：{RELICS[character.relic].name}</p>}
+              <h3>{charName(character)}</h3>
+              <p className="health">{tr('生命', 'HP')}: {character.maxHealth}</p>
+              <p className="description">{charDesc(character)}</p>
+              {RELICS[character.relic] && <p className="relic">{tr('遺物：', 'Relic: ')}{relicName(RELICS[character.relic])}</p>}
             </div>
           </button>
         ))}
@@ -62,7 +64,7 @@ const StartScreen = () => {
         onClick={handleStartGame}
         disabled={!selectedChar}
       >
-        開始冒險
+        {tr('開始冒險', 'Start Adventure')}
       </button>
     </div>
   );

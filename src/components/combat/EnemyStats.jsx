@@ -2,22 +2,26 @@ import React from 'react';
 import HealthBar from './HealthBar';
 import { enemyAttackDamage } from '../../game/rules';
 import { intentKinds } from '../../game/enemyMoves';
+import { tr } from '../../i18n';
+import { enemyName, moveName } from '../../i18n/text';
 import './EnemyStats.css';
 
 const DEBUFFS = [
-  { key: 'vulnerable', icon: '💔', label: '易傷' },
-  { key: 'weak', icon: '🥀', label: '虛弱' },
-  { key: 'poison', icon: '☠️', label: '中毒' }
+  { key: 'vulnerable', icon: '💔', label: ['易傷', 'Vulnerable'] },
+  { key: 'weak', icon: '🥀', label: ['虛弱', 'Weak'] },
+  { key: 'poison', icon: '☠️', label: ['中毒', 'Poison'] }
 ];
 
 const INTENT = {
-  attack: { icon: '⚔️', label: '攻擊' },
-  defend: { icon: '🛡️', label: '防禦' },
-  buff: { icon: '💪', label: '強化' },
-  debuff: { icon: '🌀', label: '施加減益' },
-  sleep: { icon: '💤', label: '沉睡' },
-  stun: { icon: '💫', label: '暈眩' }
+  attack: { icon: '⚔️', label: ['攻擊', 'Attack'] },
+  defend: { icon: '🛡️', label: ['防禦', 'Defend'] },
+  buff: { icon: '💪', label: ['強化', 'Buff'] },
+  debuff: { icon: '🌀', label: ['施加減益', 'Debuff'] },
+  sleep: { icon: '💤', label: ['沉睡', 'Asleep'] },
+  stun: { icon: '💫', label: ['暈眩', 'Stunned'] }
 };
+
+const label = ([zh, en]) => tr(zh, en);
 
 const EnemyStats = ({ enemy, player }) => {
   if (!enemy) return null;
@@ -30,15 +34,16 @@ const EnemyStats = ({ enemy, player }) => {
     const parts = kinds.map((kind) => {
       if (kind === 'attack') return `${INTENT[kind].icon} ${damage}${hits > 1 ? `×${hits}` : ''}`;
       if (kind === 'defend') return `${INTENT[kind].icon} ${enemy.intent.block}`;
-      return `${INTENT[kind].icon} ${INTENT[kind].label}`;
+      return `${INTENT[kind].icon} ${label(INTENT[kind].label)}`;
     });
     const summary = kinds.includes('attack')
-      ? `將造成 ${damage * hits} 點傷害`
-      : INTENT[kinds[0]].label;
+      ? tr(`將造成 ${damage * hits} 點傷害`, `Will deal ${damage * hits} damage`)
+      : label(INTENT[kinds[0]].label);
+    const intentName = moveName(enemy, enemy.intent);
 
     return (
-      <div className={`enemy-intent ${kinds[0]}`} title={`意圖：${enemy.intent.name}（${summary}）`}>
-        <div className="intent-name">{enemy.intent.name}</div>
+      <div className={`enemy-intent ${kinds[0]}`} title={tr(`意圖：${intentName}（${summary}）`, `Intent: ${intentName} (${summary})`)}>
+        <div className="intent-name">{intentName}</div>
         <div className="intent-text">{parts.join('  ')}</div>
       </div>
     );
@@ -57,14 +62,14 @@ const EnemyStats = ({ enemy, player }) => {
                 enemy.difficulty === 'elite' ? '#9b59b6' : '#e74c3c'
             }}
           >
-            {enemy.name.substring(0, 1)}
+            {enemyName(enemy).substring(0, 1)}
           </div>
         </div>
         
         <div className="enemy-details">
           <div className="enemy-name-container">
-            <h3 className="enemy-name">{enemy.name}</h3>
-            {enemy.difficulty === 'elite' && <span className="enemy-tag elite">精英</span>}
+            <h3 className="enemy-name">{enemyName(enemy)}</h3>
+            {enemy.difficulty === 'elite' && <span className="enemy-tag elite">{tr('精英', 'ELITE')}</span>}
             {enemy.difficulty === 'boss' && <span className="enemy-tag boss">BOSS</span>}
           </div>
           <HealthBar 
@@ -86,17 +91,17 @@ const EnemyStats = ({ enemy, player }) => {
         )}
         
         {enemy.strength > 0 && (
-          <div className="status-effect strength" title={`力量 ${enemy.strength}`}>
+          <div className="status-effect strength" title={`${tr('力量', 'Strength')} ${enemy.strength}`}>
             <div className="effect-icon">💪</div>
-            <span className="effect-label">力量</span>
+            <span className="effect-label">{tr('力量', 'Strength')}</span>
             <span className="effect-value">{enemy.strength}</span>
           </div>
         )}
 
-        {DEBUFFS.filter(({ key }) => enemy[key] > 0).map(({ key, icon, label }) => (
-          <div key={key} className={`status-effect ${key}`} title={`${label} ${enemy[key]} 層`}>
+        {DEBUFFS.filter(({ key }) => enemy[key] > 0).map(({ key, icon, label: names }) => (
+          <div key={key} className={`status-effect ${key}`} title={tr(`${names[0]} ${enemy[key]} 層`, `${names[1]} ${enemy[key]}`)}>
             <div className="effect-icon">{icon}</div>
-            <span className="effect-label">{label}</span>
+            <span className="effect-label">{label(names)}</span>
             <span className="effect-value">{enemy[key]}</span>
           </div>
         ))}
