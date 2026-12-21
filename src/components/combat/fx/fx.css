@@ -1,0 +1,37 @@
+.fx-floats { position: absolute; inset: 0; pointer-events: none; overflow: visible; z-index: 5; }
+.fx-float {
+  position: absolute; left: calc(84px + var(--fx-i) * 30px); top: 48%;
+  transform: translateX(-50%); font-weight: 800; font-size: 28px; line-height: 1;
+  text-shadow: 0 2px 0 #000, 0 0 8px rgba(0, 0, 0, 0.8); white-space: nowrap;
+  animation: fx-rise 900ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+.fx-damage { color: #ff6a4d; font-size: 34px; }
+.fx-heal { color: #7be07b; }
+.fx-block, .fx-blocked { color: #8ec5ff; font-size: 22px; }
+@keyframes fx-rise {
+  0% { opacity: 0; transform: translate(-50%, 10px) scale(1.6); }
+  15% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -56px) scale(0.9); }
+}
+.card-ghost { transition: none !important; }
+
+.combat-screen.finale { pointer-events: none; }
+.combat-screen.finale-win .enemy-area { animation: fx-dissolve 700ms ease-in forwards; }
+.combat-screen.finale-lose .player-area { animation: fx-fall 700ms ease-in forwards; }
+@keyframes fx-dissolve {
+  0% { filter: brightness(2.5); }
+  30% { filter: brightness(1.6) saturate(1.4); transform: scale(1.04); }
+  100% { opacity: 0; filter: blur(6px) brightness(0.4); transform: translateY(18px) scale(0.92); }
+}
+@keyframes fx-fall {
+  100% { opacity: 0.25; filter: grayscale(1) brightness(0.5); transform: translateY(12px); }
+}
+@media (max-width: 768px) {
+  .fx-float { font-size: 22px; }
+  .fx-damage { font-size: 26px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-float { animation: fx-fade 900ms linear forwards; transform: translateX(-50%); }
+  .combat-screen.finale-win .enemy-area, .combat-screen.finale-lose .player-area { animation: none; }
+}
+@keyframes fx-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
