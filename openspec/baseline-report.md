@@ -1,6 +1,6 @@
 # 殺戮尖塔 基準報告（v0.3.0 polish）
 
-最後更新：2026-12-08　分支 `yanchen184/polish`
+最後更新：2026-12-21　分支 `yanchen184/anhinga`
 
 ## 1. 現況
 
@@ -28,25 +28,29 @@
 
 ### 2.2 L3 規則矩陣（對照原作）
 
-| 項目 | 本專案 | 原作 | 判定 |
-|---|---|---|---|
-| 鐵甲戰士 | 80 HP、燃燒之血（勝利回 6）、5 打擊 + 4 防禦 + 痛擊 | 同 | ✅ |
-| 沉默獵手 | 70 HP、蛇之戒指（第 1 回合多抽 2）、5 打擊 + 5 防禦 + 倖存者 + 中和（12 張） | 同 | ✅（舊版少一張倖存者已修） |
-| 故障機器人 | 75 HP、破裂核心（開戰充能閃電）、4 打擊 + 4 防禦 + 電擊 + 雙重釋放 | 同 | ✅ |
-| 顎蟲 | 40–44 | 同 | ✅ |
-| 邪教徒 | 48–54 | 同 | ✅ |
-| 地精大塊頭 | 82–86 | 同 | ✅ |
-| 拉加維林 | 109–111 | 同 | ✅ |
-| 守護者 | 240 | 同 | ✅（舊版 220 已修） |
-| 蝨子 | 20–30，單隻 | 10–15，兩隻一組 | 偏離：本作只有單敵戰鬥，以單隻加總血量等效 |
-| 酸液史萊姆 | 38–46，單隻 | M 28–32 / L 65–69 | 偏離：單敵取中間值，無分裂 |
-| 樓層 | 11 層固定：1–4 普通、5 菁英、6 普通、7 休息、8–9 普通、10 休息、11 首領 | 地圖分岔、商店、事件、寶箱 | 偏離：無地圖／商店／藥水，見 §7 |
-| 休息處 | 回復 30% 最大生命 | 同 | ✅ |
-| 戰鬥獎勵 | 普通戰 10–20 金、3 選 1 卡牌 | 同量級 | ✅ |
-| 首領 | 擊敗即通關 | 第一章結束 | 偏離：只做第一章 |
-| 卡池 | 25 張（基礎 7、鐵甲 6+1、獵手 6+1、機器人 2+1、特殊 1） | 每角色約 75 張 | 偏離：縮小卡池 |
-| 充能球 | 只有閃電 | 閃電、冰霜、黑暗、電漿 | 偏離 |
-| 敵人增益 | 邪教徒類增益為 +2 力量 | 依怪物不同 | 簡化 |
+原作數值於 2026-12-21 逐頁查 Slay the Spire Fandom Wiki（以 `api.php?action=parse&prop=wikitext` 取頁面原文，取無 Ascension 的數值），出處欄為頁面；本專案數值取自 `src/data/characters.js`、`src/data/enemies.js`、`src/game/rules.js`、`src/game/reducer.js`。
+
+| 項目 | 本專案 | 原作 | 判定 | 出處 |
+|---|---|---|---|---|
+| 鐵甲戰士 | 80 HP、燃燒之血（勝利回 6）、5 打擊 + 4 防禦 + 痛擊 | 同 | ✅ | [Ironclad](https://slay-the-spire.fandom.com/wiki/Ironclad)、[Burning Blood](https://slay-the-spire.fandom.com/wiki/Burning_Blood) |
+| 沉默獵手 | 70 HP、蛇之戒指（第 1 回合多抽 2）、5 打擊 + 5 防禦 + 倖存者 + 中和（12 張） | 同 | ✅ | [Silent](https://slay-the-spire.fandom.com/wiki/Silent)、[Ring of the Snake](https://slay-the-spire.fandom.com/wiki/Ring_of_the_Snake) |
+| 故障機器人 | 75 HP、破裂核心（開戰充能閃電）、4 打擊 + 4 防禦 + 電擊 + 雙重釋放 | 同 | ✅ | [Defect](https://slay-the-spire.fandom.com/wiki/Defect)、[Cracked Core](https://slay-the-spire.fandom.com/wiki/Cracked_Core) |
+| 顎蟲 | 40–44 | 40–44 | ✅ | [Jaw Worm](https://slay-the-spire.fandom.com/wiki/Jaw_Worm) |
+| 邪教徒 | 48–54 | 48–54 | ✅ | [Cultist](https://slay-the-spire.fandom.com/wiki/Cultist) |
+| 地精大塊頭 | 82–86 | 82–86 | ✅ | [Gremlin Nob](https://slay-the-spire.fandom.com/wiki/Gremlin_Nob) |
+| 樂加維林 | 109–111 | 109–111 | ✅ | [Lagavulin](https://slay-the-spire.fandom.com/wiki/Lagavulin) |
+| 守護者 | 240 | 240 | ✅ | [The Guardian](https://slay-the-spire.fandom.com/wiki/The_Guardian) |
+| 紅蝨蟲 | 20–30，單隻 | 10–15，與其他蝨子成群出現 | 偏離：本作只有單敵戰鬥，以單隻加總血量等效 | [Red Louse](https://slay-the-spire.fandom.com/wiki/Red_Louse) |
+| 酸液史萊姆 | 38–46，單隻 | S 8–12 / M 28–32 / L 65–69，L 會分裂 | 偏離：單敵取中間值，無分裂 | [Acid Slime](https://slay-the-spire.fandom.com/wiki/Acid_Slime) |
+| 易傷 | 受到攻擊傷害 ×1.5 | +50% | ✅ | [Vulnerable](https://slay-the-spire.fandom.com/wiki/Vulnerable) |
+| 虛弱 | 攻擊傷害 ×0.75 | −25% | ✅ | [Weak](https://slay-the-spire.fandom.com/wiki/Weak) |
+| 休息處 | 回復 30% 最大生命（無條件捨去） | 30% 最大生命，無條件捨去 | ✅ | [Rest Site](https://slay-the-spire.fandom.com/wiki/Rest_Site) |
+| 樓層 | 11 層固定：1–4 普通、5 菁英、6 普通、7 休息、8–9 普通、10 休息、11 首領 | 地圖分岔、商店、事件、寶箱 | 偏離：無地圖／商店／藥水，見 §7 | — |
+| 戰鬥獎勵 | 普通戰 10–20 金、3 選 1 卡牌 | 同量級 | ✅（未逐值查證） | — |
+| 首領 | 擊敗即通關 | 第一章結束 | 偏離：只做第一章 | — |
+| 卡池 | 25 張（基礎 7、鐵甲 6+1、獵手 6+1、機器人 2+1、特殊 1） | 每角色約 75 張 | 偏離：縮小卡池 | — |
+| 充能球 | 只有閃電 | 閃電、冰霜、黑暗、電漿 | 偏離 | — |
+| 敵人增益 | 邪教徒類增益為 +2 力量 | 依怪物不同 | 簡化 | — |
 
 規則測試：`src/game/__tests__/reducer.test.js`、`rules.test.js`、`orbs.test.js`。
 
@@ -128,14 +132,16 @@
 
 | 條件 | 結果 |
 |---|---|
-| Jest（`CI=true npx react-scripts test --watchAll=false`） | 147 通過 |
-| 服務端（`npm run test:server`） | 41 通過 |
+| Vitest（`npm test`，2026-12-21 main 6234b69） | 6 檔 147 通過 |
+| 服務端（`npm run test:server`，2026-12-21） | 51 通過 |
 | 大廳 E2E desktop + mobile | 2/2 通過 |
 | bot 自我對戰門檻 | 全部在範圍內（§3） |
 | openspec（`OPENSPEC_TELEMETRY=0 npx -y @fission-ai/openspec@2.1.0 validate --specs --strict`） | 全部通過 |
 | 部署 | PR #8 合併（0c04476）後 `npm run deploy`，Worker 版本 478a27c0-a118-40df-941d-063878ddd984 |
 | curl 正式站 | `/` 200；`main.8d11071e.js` 含 `0.3.0`；未登入 `/api/me` 401 |
 | 正式站實測（`node tests/lobby/prod-verify.mjs <dir> desktop\|mobile`，大廳既有帳號） | 桌機 1440 與手機 390 皆 ok、無頁面錯誤：登入→顯示大廳暱稱→第 1 層勝利（桌機 7 張牌、2 回合）→選卡→第 2 / 11 層→失敗→戰績「冒險 1、勝場 1、陣亡 1、最高層 2」重新整理後不變→回 game.yanchen.app→登出後 session user 為 null。截圖 01–10 存本機，未進 repo（含帳號畫面） |
+| 部署與 main 一致（2026-12-21） | main 6234b69 乾淨 `npm ci && npm run build` 產出 `index-C0rZcBcO.js`、`index-DIz8ZXK4.css`，與正式站 `/` 載入的檔名相同（#16 之後只有文件提交） |
+| 正式站三引擎實測（2026-12-21，`LIVE_ACCOUNTS_FILE=<大廳帳號檔> node tests/lobby/live-playthrough.mjs <dir> <chromium\|firefox\|webkit> <desktop\|mobile> [a\|b]`） | 從 game.yanchen.app 大廳卡片進入，Chromium／Firefox／WebKit × 桌機 1440／手機 390 共 6 組皆 ok，兩個驗收帳號各 3 組。每組打 2 局：大廳帳號模式勝第 1 層後打到「遊戲結束」，重新整理戰績不變；本機模式整局打到結算（最高到第 9 層、經過 2 次營火）。頁面錯誤 0；console 錯誤只有 Firefox 2 筆，來源是測試為了登入把大廳 `/sdk/yc-game-auth.js` 當頁面開（未宣告字元編碼），不在 spire 站；失敗請求只有離開大廳頁時被中斷的 `/api/session`、`/favicon.svg`。登出後大廳顯示未登入；無橫向捲動。截圖遮帳號名稱，存本機不進 repo |
 
 ## 7. 未做／待決
 
@@ -143,6 +149,8 @@
 - 無地圖分岔、商店、事件、藥水
 - 蝨子、史萊姆以單敵代替多敵
 - 只有閃電球
+- 頁首「React 殺戮尖塔」、頁尾「React Implementation of Slay the Spire」直接使用原作名稱
+- Pixel-match 只做戰鬥畫面，結算畫面沒有目標稿
 - `npm audit`：2026-12-09 改用 Vite 8＋Vitest 5、移除 react-scripts 後為 0 個弱點（DELIVERY-7）
 
 ## 8. 跨遊戲教訓
