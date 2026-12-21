@@ -91,11 +91,11 @@ const CombatScreen = ({ finale = null }) => {
         </div>
 
         <div className="hand-container" onPointerDownCapture={(e) => { pressedCard.current = e.target.closest('.card'); }}>
-          <Hand cards={hand} onCardPlay={handleCardPlay} energy={energy} />
+          <Hand cards={hand} onCardPlay={handleCardPlay} energy={energy} locked={Boolean(finale)} />
         </div>
         
         <div className="actions-container">
-          <EndTurnButton onClick={handleEndTurn} disabled={!isPlayerTurn} />
+          <EndTurnButton onClick={handleEndTurn} disabled={!isPlayerTurn || Boolean(finale)} />
         </div>
       </div>
       <Extras at="combat" />

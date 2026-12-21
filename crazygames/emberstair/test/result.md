@@ -1,15 +1,15 @@
 # emberstair verification
 
-Run at: 2026-12-21T17:21:46.488Z
+Run at: 2026-12-21T21:10:20.187Z
 Result: 62/62 passed
 
 - PASS zip has index.html at its root
-- PASS zip within CrazyGames limits (<=1500 files, <=250 MB) — 3 files, 0.23 MB
+- PASS zip within CrazyGames limits (<=1500 files, <=250 MB) — 4 files, 0.27 MB
 - PASS SDK runs in local mode
 - PASS home screen in English — Emberstair /  / Climb 11 floors, build your deck, defeat the keeper at the top.
 - PASS home: no external links
 - PASS one click from home starts play (gameplay start)
-- PASS initial download <= 20 MB — game 240 KB + SDK 29 KB in 3 requests
+- PASS initial download <= 20 MB — game 246 KB + SDK 29 KB in 3 requests
 - PASS in-combat tutorial shows on the first run
 - PASS tutorial can be skipped
 - PASS combat screen in English — Emberstair / ☰ Menu (auto-saved)
@@ -42,7 +42,7 @@ Result: 62/62 passed
 - PASS rewarded: game paused during ad
 - PASS rewarded: audio silent during ad — {"contexts":[],"media":[]}
 - PASS rewarded: UI unblocked after ad
-- PASS rewarded heal applied (60% of max HP) and floor 8 started — HP 58/80, floor 8
+- PASS rewarded heal applied (70% of max HP) and floor 8 started — HP 63/76, floor 8
 - PASS player falls with 1 HP
 - PASS game over offers a rewarded revive
 - PASS mid-run save removed on game over
@@ -52,7 +52,7 @@ Result: 62/62 passed
 - PASS rewarded: audio silent during ad — {"contexts":[],"media":[]}
 - PASS rewarded: UI unblocked after ad
 - PASS revive returns to the same fight
-- PASS revive restores half HP and is marked once per run — HP 40
+- PASS revive restores half HP and is marked once per run — HP 38
 - PASS elite floor won
 - PASS happytime after beating an elite
 - PASS muteAudio=true: bridge reports muted
@@ -69,12 +69,12 @@ Result: 62/62 passed
 Blocked external requests: 0
 Page errors: 0
 Console errors: 0
-Initial download (until gameplay start): game 240 KB + SDK 29 KB
+Initial download (until gameplay start): game 246 KB + SDK 29 KB
 
 SDK events (run 1):
-  - 0.5s game loading start
-  - 0.5s game loading stop
-  - 1.9s gameplay start
-  - 63.7s gameplay stop
-  - 80.6s rewarded ad
-  - 89.2s gameplay start
+  - 1.3s game loading start
+  - 1.3s game loading stop
+  - 3.2s gameplay start
+  - 16.2s gameplay stop
+  - 21.4s rewarded ad
+  - 27.2s gameplay start

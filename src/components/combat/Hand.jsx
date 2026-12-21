@@ -3,7 +3,7 @@ import Card from './Card';
 import './Hand.css';
 import { tr } from '../../i18n';
 
-const Hand = ({ cards, onCardPlay, energy }) => {
+const Hand = ({ cards, onCardPlay, energy, locked = false }) => {
   if (!cards || cards.length === 0) {
     return <div className="empty-hand">{tr('沒有手牌', 'No cards in hand')}</div>;
   }
@@ -22,7 +22,7 @@ const Hand = ({ cards, onCardPlay, energy }) => {
           <Card 
             card={card} 
             onClick={() => onCardPlay(card)} 
-            disabled={card.unplayable || energy < card.energy}
+            disabled={locked || card.unplayable || energy < card.energy}
           />
         </div>
       ))}
