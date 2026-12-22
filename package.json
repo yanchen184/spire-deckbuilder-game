@@ -13,6 +13,7 @@
     "build:crazygames": "vite build --mode crazygames --base ./ --emptyOutDir",
     "start:crazygames": "vite --mode crazygames",
     "preview": "vite preview",
+    "art": "node scripts/art/paint.mjs && python scripts/art/to_webp.py",
     "test": "vitest run",
     "test:server": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"server/test/*.test.js\"",
     "test:lobby": "playwright test --config tests/lobby/playwright.config.mjs",

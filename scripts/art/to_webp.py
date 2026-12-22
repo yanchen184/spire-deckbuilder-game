@@ -1,16 +1,13 @@
-"""Convert a source PNG in art-src/ to a game WebP in src/assets/art/<kind>/<id>.webp.
-
-Usage: python scripts/art/to_webp.py <src.png> <kind> <id> <max_w> <max_h>
-"""
-import sys
+"""Convert art-src/raw/<kind>/<id>.png to src/assets/art/<kind>/<id>.webp."""
 from pathlib import Path
-
 from PIL import Image
 
-src, kind, art_id, max_w, max_h = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5])
-out = Path('src/assets/art') / kind / f'{art_id}.webp'
-out.parent.mkdir(parents=True, exist_ok=True)
-img = Image.open(src).convert('RGB')
-img.thumbnail((max_w, max_h), Image.LANCZOS)
-img.save(out, 'WEBP', quality=82, method=6)
-print(out, img.size, out.stat().st_size // 1024, 'KB')
+ROOT = Path(__file__).resolve().parents[2]
+RAW = ROOT / 'art-src' / 'raw'
+OUT = ROOT / 'src' / 'assets' / 'art'
+
+for png in sorted(RAW.glob('*/*.png')):
+    dest = OUT / png.parent.name / f'{png.stem}.webp'
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    Image.open(png).save(dest, 'WEBP', quality=88, method=6)
+    print(f'{dest.relative_to(ROOT)} {dest.stat().st_size // 1024}KB')

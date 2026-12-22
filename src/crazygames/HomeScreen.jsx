@@ -4,6 +4,7 @@ import { tr } from '../i18n';
 import { charDesc, charName } from '../i18n/text';
 import { FLOOR_PLAN } from '../game/reducer';
 import { ACHIEVEMENTS, HERO_UNLOCK_FLOOR, isHeroUnlocked } from './progress';
+import Portrait from '../components/art/Portrait';
 
 const pickText = ([zh, en]) => tr(zh, en);
 const heroById = (id) => charactersData.find((c) => c.id === id);
@@ -23,8 +24,9 @@ const HeroPicker = ({ progress, heroId, onPick }) => (
           onClick={() => onPick(hero.id)}
           title={unlocked ? charDesc(hero) : undefined}
         >
-          <span className="cg-hero-badge" style={{ background: hero.color }} aria-hidden="true">
-            {unlocked ? charName(hero).slice(0, 1) : '🔒'}
+          <span className={`cg-hero-badge ${unlocked ? '' : 'is-locked'}`} aria-hidden="true">
+            <Portrait kind="heroes" id={hero.id} label={charName(hero)} color={hero.color} />
+            {!unlocked && <span className="cg-hero-lock">🔒</span>}
           </span>
           <span className="cg-hero-name">{charName(hero)}</span>
           <span className="cg-hero-sub">
