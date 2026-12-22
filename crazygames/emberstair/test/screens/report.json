@@ -1,0 +1,89 @@
+{
+  "390": {
+    "combat": {
+      "names": 5,
+      "truncated": [],
+      "nameOutsideCard": [],
+      "tinyText": [],
+      "toasts": 0,
+      "toastHits": [],
+      "horizontalScroll": false
+    },
+    "reward": {
+      "names": 3,
+      "truncated": [],
+      "nameOutsideCard": [],
+      "tinyText": [],
+      "toasts": 1,
+      "toastHits": [],
+      "horizontalScroll": false
+    },
+    "deck": {
+      "names": 12,
+      "truncated": [],
+      "nameOutsideCard": [],
+      "tinyText": [],
+      "toasts": 1,
+      "toastHits": [],
+      "horizontalScroll": false
+    }
+  },
+  "1440": {
+    "combat": {
+      "names": 5,
+      "truncated": [],
+      "nameOutsideCard": [],
+      "tinyText": [],
+      "toasts": 0,
+      "toastHits": [],
+      "horizontalScroll": false
+    },
+    "reward": {
+      "names": 3,
+      "truncated": [],
+      "nameOutsideCard": [],
+      "tinyText": [],
+      "toasts": 1,
+      "toastHits": [],
+      "horizontalScroll": false
+    },
+    "deck": {
+      "names": 12,
+      "truncated": [],
+      "nameOutsideCard": [],
+      "tinyText": [],
+      "toasts": 1,
+      "toastHits": [],
+      "horizontalScroll": false
+    }
+  },
+  "800x450": {
+    "combat": {
+      "names": 5,
+      "truncated": [],
+      "nameOutsideCard": [],
+      "tinyText": [],
+      "toasts": 0,
+      "toastHits": [],
+      "horizontalScroll": false
+    },
+    "reward": {
+      "names": 3,
+      "truncated": [],
+      "nameOutsideCard": [],
+      "tinyText": [],
+      "toasts": 1,
+      "toastHits": [],
+      "horizontalScroll": false
+    },
+    "deck": {
+      "names": 12,
+      "truncated": [],
+      "nameOutsideCard": [],
+      "tinyText": [],
+      "toasts": 1,
+      "toastHits": [],
+      "horizontalScroll": false
+    }
+  }
+}

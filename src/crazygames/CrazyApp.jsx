@@ -21,8 +21,7 @@ import {
   parseRun,
   startRunState,
 } from './progress';
-
-const TOAST_MS = 3500;
+import { useToastQueue } from './useToastQueue';
 
 const loadProgress = () => parseProgress(bridge().storage.getItem(PROGRESS_KEY));
 const loadSavedRun = () => parseRun(bridge().storage.getItem(RUN_KEY));
@@ -46,7 +45,7 @@ const CrazyApp = () => {
   const progressRef = useRef(progress);
   const [savedRun, setSavedRun] = useState(loadSavedRun);
   const [run, setRun] = useState(null);
-  const [toasts, setToasts] = useState([]);
+  const { visible: toasts, push: pushToasts } = useToastQueue();
   const [adClock] = useState(() => createAdClock());
   const today = dailyDate();
 
@@ -54,13 +53,6 @@ const CrazyApp = () => {
     progressRef.current = next;
     setProgress(next);
     saveProgress(next);
-  }, []);
-
-  const pushToasts = useCallback((messages) => {
-    if (messages.length === 0) return;
-    const stamped = messages.map((text) => ({ id: `${Date.now()}-${Math.random()}`, text }));
-    setToasts((list) => [...list, ...stamped]);
-    stamped.forEach(({ id }) => setTimeout(() => setToasts((list) => list.filter((t) => t.id !== id)), TOAST_MS));
   }, []);
 
   const onTransition = useCallback((prev, next, currentRun) => {

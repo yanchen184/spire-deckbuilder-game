@@ -12,7 +12,11 @@ import { Extras } from '../../contexts/ExtrasContext';
 import FloatingNumbers from '../combat/fx/FloatingNumbers';
 import useCombatFx from '../combat/fx/useCombatFx';
 import { flyCard } from '../combat/fx/motion';
+import { artUrl } from '../art/artUrl';
 import './CombatScreen.css';
+
+const BACKDROP = artUrl('backdrops', 'stair');
+const BACKDROP_STYLE = BACKDROP ? { '--combat-backdrop': `url("${BACKDROP}")` } : undefined;
 
 const CombatScreen = ({ finale = null }) => {
   const { 
@@ -54,7 +58,7 @@ const CombatScreen = ({ finale = null }) => {
   };
 
   return (
-    <div className={`combat-screen${finale ? ` finale finale-${finale}` : ''}`}>
+    <div className={`combat-screen${finale ? ` finale finale-${finale}` : ''}`} style={BACKDROP_STYLE}>
       <div className="combat-header">
         <div className="turn-info">
           <span className="turn-label">{tr('當前回合: ', 'Turn: ')}</span>

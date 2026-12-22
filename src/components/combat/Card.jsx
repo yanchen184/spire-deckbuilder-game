@@ -3,9 +3,14 @@ import { CARD_RARITY, CARD_TYPE } from '../../data/cards';
 import { cardDesc, cardName, cardRarityLabel, cardTypeLabel } from '../../i18n/text';
 import { charactersData } from '../../data/characters';
 import { artUrl } from '../art/artUrl';
+import { tr } from '../../i18n';
 import './Card.css';
 
 const CHARACTER_TINT = Object.fromEntries(charactersData.map((c) => [c.id, c.color]));
+const NEUTRAL_COLOR = '#8a8f94';
+
+/** 卡片所屬角色的代表色；不屬於任何角色的中立卡用灰色。 */
+export const heroColor = (card) => CHARACTER_TINT[card?.character] ?? NEUTRAL_COLOR;
 
 export const DOUBLE_CLICK_MS = 300;
 
@@ -27,7 +32,7 @@ const Card = ({ card, onClick, disabled }) => {
     }
   };
   
-  // 卡牌稀有度邊框顏色
+  // 卡牌稀有度寶石顏色
   const getRarityBorderColor = () => {
     switch (card.rarity) {
       case 'basic':
@@ -68,9 +73,11 @@ const Card = ({ card, onClick, disabled }) => {
     <div 
       className={`card ${card.type} ${disabled ? 'disabled' : ''}`}
       onClick={handleClick}
+      data-hint={tr('雙擊使用', 'Double-click to play')}
       style={{
         backgroundColor: getCardTypeColor(),
-        borderColor: getRarityBorderColor()
+        '--hero-color': heroColor(card),
+        '--rarity-color': getRarityBorderColor()
       }}
     >
       {art && (
@@ -87,6 +94,7 @@ const Card = ({ card, onClick, disabled }) => {
       
       <div className="card-body">
         <div className="card-type">
+          <span className="card-gem" aria-hidden="true" />
           {cardTypeLabel(card.type, CARD_TYPE[card.type])} • {cardRarityLabel(card.rarity, CARD_RARITY[card.rarity])}
         </div>
         <div className="card-description">

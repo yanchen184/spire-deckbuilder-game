@@ -5,6 +5,7 @@ import { REST_BONUS_HEAL_RATIO, REVIVE_HEALTH_RATIO } from '../game/reducer';
 import { tr } from '../i18n';
 import { cardDesc, cardName } from '../i18n/text';
 import { useCrazy } from './CrazyContext';
+import { heroColor } from '../components/combat/Card';
 
 const findCard = (id) => cardsData.find((c) => c.id === id);
 
@@ -50,7 +51,7 @@ export const BonusPickOffer = () => {
         <p className="cg-offer-note">{tr('選擇額外的一張卡：', 'Choose your bonus card:')}</p>
         <div className="cg-bonus-cards">
           {rest.map(findCard).map((card) => (
-            <button key={card.id} type="button" className="reward-card" onClick={() => chooseBonusCard(card.id)}>
+            <button key={card.id} type="button" className="reward-card" onClick={() => chooseBonusCard(card.id)} style={{ '--hero-color': heroColor(card) }}>
               <span className="reward-card-name">{cardName(card)}</span>
               <span className="reward-card-cost">{tr('能量', 'Energy')} {card.energy}</span>
               <span className="reward-card-description">{cardDesc(card)}</span>
