@@ -317,31 +317,30 @@ html[lang='en'] .card:not(.disabled):after {
 /* ---- 提示訊息 ---- */
 .cg-toasts {
   position: fixed;
-  left: 50%;
-  bottom: 16px;
-  transform: translateX(-50%);
+  top: 4px;
+  right: 8px;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  align-items: center;
-  width: max-content;
-  max-width: calc(100vw - 32px);
-  z-index: 60;
+  align-items: flex-end;
+  max-width: calc(100vw - 150px);
+  z-index: 80;
   pointer-events: none;
 }
 
 .cg-toast {
-  padding: 8px 16px;
+  padding: 4px 12px;
   border-radius: 999px;
   background: rgba(20, 22, 30, 0.95);
   border: 1px solid var(--cg-gold);
   color: var(--cg-gold);
-  font-size: 14px;
+  font-size: 13px;
+  line-height: 1.3;
   animation: cg-toast-in 0.25s ease-out;
 }
 
 @keyframes cg-toast-in {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(-8px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
@@ -403,4 +402,71 @@ html[lang='en'] .card:not(.disabled):after {
   .cg-root .card-description { font-size: 12px; line-height: 1.3; }
   .cg-root .card-container:hover > .card,
   .cg-root .card-container:hover > .card.disabled { transform: translateY(-12px) scale(1.05) !important; }
+}
+
+/* ---- 牌組檢視 ---- */
+.deck-view {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 40px 16px 16px;
+  background: rgba(16, 12, 14, 0.94);
+  overflow-y: auto;
+}
+
+.deck-view-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 1280px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.deck-view-head h2 {
+  margin: 0;
+  font-size: 20px;
+  color: var(--cg-gold);
+}
+
+.deck-view-cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.deck-view .card {
+  cursor: default;
+}
+
+.deck-view .card:hover {
+  transform: none;
+}
+
+.deck-view .card::after {
+  content: none;
+}
+
+@media (max-width: 768px) {
+  .deck-view {
+    padding: 40px 10px 10px;
+  }
+
+  .deck-view-head h2 {
+    font-size: 17px;
+  }
+
+  .deck-view-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
 }

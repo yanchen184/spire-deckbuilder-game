@@ -14,6 +14,7 @@ import { HEROES, HERO_SIZE } from './heroes.mjs';
 import { ENEMIES, ENEMY_SIZE } from './enemies.mjs';
 import { CARDS, CARD_SIZE } from './cards.mjs';
 import { COVERS } from './covers.mjs';
+import { BACKDROPS, BACKDROP_SIZE } from './backdrops.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const RAW = join(ROOT, 'art-src', 'raw');
@@ -23,6 +24,7 @@ const jobs = [
   ...Object.entries(HEROES).map(([id, draw]) => ({ name: id, out: join(RAW, 'heroes', `${id}.png`), size: HERO_SIZE, body: draw, alpha: true })),
   ...Object.entries(ENEMIES).map(([id, draw]) => ({ name: id, out: join(RAW, 'enemies', `${id}.png`), size: ENEMY_SIZE, body: draw, alpha: true })),
   ...Object.entries(CARDS).map(([id, draw]) => ({ name: `card-${id}`, out: join(RAW, 'cards', `${id}.png`), size: CARD_SIZE, body: draw, alpha: false })),
+  ...Object.entries(BACKDROPS).map(([id, draw]) => ({ name: `backdrop-${id}`, out: join(RAW, 'backdrops', `${id}.png`), size: BACKDROP_SIZE, body: draw, alpha: false })),
   ...Object.entries(COVERS).map(([id, { w, h, draw }]) => ({ name: `cover-${id}`, out: join(COVER_DIR, `cover-${id}.png`), size: { w, h }, body: draw, alpha: false })),
 ];
 

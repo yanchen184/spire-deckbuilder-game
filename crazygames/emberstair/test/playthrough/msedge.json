@@ -18,7 +18,8 @@
     "gameplay start",
     "gameplay stop",
     "midgame ad",
-    "happytime"
+    "happytime",
+    "rewarded ad"
   ],
   "errors": []
 }

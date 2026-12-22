@@ -1,15 +1,15 @@
 # emberstair verification
 
-Run at: 2026-12-22T07:16:31.200Z
+Run at: 2026-12-22T07:43:48.768Z
 Result: 62/62 passed
 
 - PASS zip has index.html at its root
-- PASS zip within CrazyGames limits (<=1500 files, <=250 MB) — 16 files, 0.46 MB
+- PASS zip within CrazyGames limits (<=1500 files, <=250 MB) — 17 files, 0.48 MB
 - PASS SDK runs in local mode
 - PASS home screen in English — Emberstair /  / Climb 11 floors, build your deck, defeat the keeper at the top.
 - PASS home: no external links
 - PASS one click from home starts play (gameplay start)
-- PASS initial download <= 20 MB — game 329 KB + SDK 29 KB in 6 requests
+- PASS initial download <= 20 MB — game 332 KB + SDK 29 KB in 6 requests
 - PASS in-combat tutorial shows on the first run
 - PASS tutorial can be skipped
 - PASS combat screen in English — Emberstair / ☰ Menu (auto-saved)
@@ -69,12 +69,12 @@ Result: 62/62 passed
 Blocked external requests: 0
 Page errors: 0
 Console errors: 0
-Initial download (until gameplay start): game 329 KB + SDK 29 KB
+Initial download (until gameplay start): game 332 KB + SDK 29 KB
 
 SDK events (run 1):
   - 0.4s game loading start
   - 0.4s game loading stop
-  - 1.6s gameplay start
-  - 6.5s gameplay stop
-  - 9.5s rewarded ad
-  - 14.6s gameplay start
+  - 1.4s gameplay start
+  - 8.7s gameplay stop
+  - 11.9s rewarded ad
+  - 17.0s gameplay start

@@ -4,6 +4,7 @@ import { cardsData } from '../../data/cards';
 import { tr } from '../../i18n';
 import { cardDesc, cardName, enemyName } from '../../i18n/text';
 import { Extras } from '../../contexts/ExtrasContext';
+import { heroColor } from '../combat/Card';
 import './ResultScreen.css';
 
 const findCard = (cardId) => cardsData.find((card) => card.id === cardId);
@@ -53,6 +54,7 @@ const VictoryScreen = () => {
                 className={`reward-card ${reward.pickedCardId === card.id ? 'picked' : ''}`}
                 disabled={Boolean(reward.pickedCardId)}
                 onClick={() => chooseRewardCard(card.id)}
+                style={{ '--hero-color': heroColor(card) }}
               >
                 <span className="reward-card-name">{cardName(card)}</span>
                 <span className="reward-card-cost">{tr('能量', 'Energy')} {card.energy}</span>

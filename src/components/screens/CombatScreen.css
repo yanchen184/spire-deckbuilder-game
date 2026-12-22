@@ -4,6 +4,12 @@
   flex-direction: column;
   gap: 10px;
   width: 100%;
+  padding: 6px;
+  border-radius: var(--border-radius);
+  background:
+    linear-gradient(rgba(20, 15, 18, 0.35), rgba(20, 15, 18, 0.55)),
+    var(--combat-backdrop, none) center bottom / cover no-repeat,
+    #1f181a;
 }
 
 .combat-header {

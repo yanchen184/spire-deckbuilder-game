@@ -8,6 +8,7 @@ import { bridge } from './bridge';
 import { CrazyContext } from './CrazyContext';
 import { BonusPickOffer, RestBonusOffer, ReviveOffer } from './Offers';
 import { CombatHelper } from './CombatHelper';
+import DeckView from './DeckView';
 import { isSavable, RUN_KEY } from './progress';
 
 const EXTRAS = { victory: BonusPickOffer, rest: RestBonusOffer, gameOver: ReviveOffer, combat: CombatHelper };
@@ -87,6 +88,7 @@ const RunView = ({ run, adClock, tutorialDone, onFinishTutorial, onTransition, o
       <button type="button" className="cg-ghost" onClick={onExit} disabled={adBusy}>
         {tr('☰ 選單（自動存檔）', '☰ Menu (auto-saved)')}
       </button>
+      <DeckView />
       {run.mode === 'daily' && <span className="cg-tag">{tr(`每日挑戰 ${run.date}`, `Daily challenge ${run.date}`)}</span>}
     </div>
   );
