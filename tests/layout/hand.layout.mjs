@@ -25,11 +25,16 @@ const measure = (controls) => {
   const verticalName = [...document.querySelectorAll('.player-name, .enemy-name')]
     .filter((el) => el.getBoundingClientRect().height > parseFloat(getComputedStyle(el).fontSize) * 2.6)
     .map((el) => el.textContent);
-  return { count: cards.length, cardOverlaps, controlOverlaps, missing, clipped, verticalName, scrollWidth: document.documentElement.scrollWidth, width: innerWidth };
+  const bottoms = [...cardBoxes, document.querySelector('.end-turn-button').getBoundingClientRect()].map((box) => box.bottom);
+  return {
+    count: cards.length, cardOverlaps, controlOverlaps, missing, clipped, verticalName,
+    scrollWidth: document.documentElement.scrollWidth, width: innerWidth,
+    scrollHeight: document.documentElement.scrollHeight, height: innerHeight, lowestBottom: Math.max(...bottoms),
+  };
 };
 
 for (const character of CHARACTERS) {
-  test(`LAYOUT-1 ${character} 開局手牌、意圖、能量、結束回合鈕互不重疊、不橫向捲動`, async ({ page }, testInfo) => {
+  test(`LAYOUT-1 FLOW-15 ${character} 開局手牌、意圖、能量、結束回合鈕互不重疊、不橫向捲動`, async ({ page }, testInfo) => {
     await page.goto('/#local');
     await page.getByText(character, { exact: true }).click();
     await page.getByText('開始冒險').click();
@@ -40,11 +45,16 @@ for (const character of CHARACTERS) {
 
     expect(layout.count).toBeGreaterThanOrEqual(5);
     expect(layout.missing).toEqual([]);
-    // 桌機版手牌是扇形相疊排列
+    // 1440 桌機版手牌放不下一排時分前後兩排相疊
     if (testInfo.project.name !== 'desktop') expect(layout.cardOverlaps).toEqual([]);
     expect(layout.controlOverlaps).toEqual([]);
     expect(layout.clipped).toEqual([]);
     expect(layout.verticalName).toEqual([]);
     expect(layout.scrollWidth).toBeLessThanOrEqual(layout.width);
+    // FLOW-15：寬 769px 以上、高 820px 以下不需捲動，手牌與結束回合都在視窗內
+    if (layout.width >= 769 && layout.height <= 820) {
+      expect(layout.scrollHeight).toBeLessThanOrEqual(layout.height);
+      expect(layout.lowestBottom).toBeLessThanOrEqual(layout.height);
+    }
   });
 }

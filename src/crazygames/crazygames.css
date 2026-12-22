@@ -360,10 +360,14 @@ html[lang='en'] .card:not(.disabled):after {
   .cg-achievements ul { max-height: 190px; grid-template-columns: 1fr; }
 }
 
-/* 直向手機：主選單改單欄 */
+/* 直向手機：主選單改單欄；內容佔滿寬，提示改放在置頂的標題列裡，顯示時暫時藏起標題 */
 @media (max-width: 700px) {
   .cg-home-grid { grid-template-columns: 1fr; }
   .cg-coach { top: auto; bottom: 12px; }
+  .cg-root .app-header { position: sticky; top: 0; z-index: 60; }
+  .cg-root:has(.cg-toast) .app-header h1 { visibility: hidden; }
+  .cg-toasts { top: 2px; left: 8px; right: 8px; max-width: none; align-items: center; }
+  .cg-toast { max-width: 100%; font-size: 12px; white-space: nowrap; }
 }
 
 /* 矮的橫向視窗（800×450 起）：戰鬥畫面不捲動就看得到雙方、手牌與結束回合 */
@@ -384,8 +388,22 @@ html[lang='en'] .card:not(.disabled):after {
   .cg-root .relic-description { display: none; }
   .cg-root .log-container { max-height: 30px; padding: 2px 12px; }
   .cg-root .log-entry { font-size: 13px; padding: 2px 6px; }
-  .cg-root .hand { min-height: 0; padding-top: 4px; }
-  .cg-root .hand-container { padding: 0; }
+  .cg-root .hand { min-height: 0; }
+  .cg-root .hand.hand-row, .cg-root .hand.hand-stagger { margin-top: 4px; }
+  .cg-root .hand-container { padding: 0 0 4px 8px; }
+  /* 牌堆與結束回合疊在右欄，手牌拿到其餘整個寬度 */
+  .cg-root .combat-footer {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      'log log'
+      'hand piles'
+      'hand actions';
+    gap: 4px 8px;
+  }
+  .cg-root .combat-footer::before { grid-area: 2 / 1 / 4 / -1; }
+  .cg-root .piles { padding: 8px 8px 0 0; align-items: stretch; }
+  .cg-root .actions-container { padding: 0 8px 8px 0; }
   .cg-root .card { width: 120px; height: 156px; }
   .cg-root .enemy-intent { padding: 4px 8px; }
   .cg-root .intent-name { font-size: 13px; }

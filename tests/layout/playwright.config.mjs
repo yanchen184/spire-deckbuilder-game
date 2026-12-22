@@ -14,6 +14,8 @@ export default defineConfig({
     { name: 'mobile', use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
     ...[431, 520, 600, 700].map((width) => ({ name: `w${width}`, use: { viewport: { width, height: 820 } } })),
     { name: 'desktop', use: { viewport: { width: 1440, height: 900 } } },
+    { name: 'short1280', use: { viewport: { width: 1280, height: 720 } } },
+    { name: 'short1366', use: { viewport: { width: 1366, height: 768 } } },
   ],
   webServer: {
     command: `npx vite --port ${PORT} --strictPort`,

@@ -103,6 +103,23 @@
   display: flex;
   align-items: center;
   gap: 5px;
+  white-space: nowrap;
+}
+
+.card-type-name,
+.card-rarity {
+  flex-shrink: 0;
+}
+
+/* 稀有度另有寶石顏色；卡面窄到一行放不下「類型 • 稀有度」時只寫類型 */
+.card {
+  container-type: inline-size;
+}
+
+@container (max-width: 160px) {
+  .card-rarity {
+    display: none;
+  }
 }
 
 /* 稀有度：類型列前的小寶石 */

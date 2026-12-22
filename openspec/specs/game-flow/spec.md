@@ -97,6 +97,13 @@
 - **WHEN** 三個角色各以 390×844 進入第一場戰鬥
 - **THEN** 手牌兩兩不重疊，每張牌名與說明的內容高度與寬度不超過顯示框
 
+### Requirement: 桌機手牌
+系統 SHALL 在 769px 以上的寬度，手牌放得下就排成一排不重疊；放不下時分成前後兩排錯位，前排只蓋住後排卡名條以下，仍放不下就等比縮小。每張牌的費用、牌名與類型行都完整顯示。
+
+#### Scenario: 多張手牌（LAYOUT-2）
+- **WHEN** 手牌有 6 到 10 張
+- **THEN** 每張牌的卡名條都沒有被其他牌蓋住，手牌不超出手牌區寬度，牌堆數字可見
+
 ### Requirement: 桌機矮螢幕
 系統 SHALL 在寬度 769px 以上、高度 820px 以下的視窗，不需捲動就顯示所有手牌與「結束回合」。
 
@@ -111,7 +118,8 @@
 | FLOW-1～6、FLOW-8 | `src/__tests__/game.test.js` | ✅ 通過 |
 | 回合守門與失敗後忽略殘留 action | `src/game/__tests__/reducer.test.js` | ✅ 通過 |
 | FLOW-2、FLOW-3、FLOW-5、FLOW-6 | Chromium 375px 實際打到勝利、打到失敗後馬上重開再開新局；每回合手牌最多 5 張，沒有 console 錯誤 | ✅ 通過 |
-| LAYOUT-1 | `tests/layout/hand.layout.mjs`，`npm run test:layout`（390×844 與 1440×900） | ✅ 通過 |
+| LAYOUT-1 | `tests/layout/hand.layout.mjs`，`npm run test:layout`（390×844、431／520／600／700×820、1440×900、1280×720、1366×768） | ✅ 通過 |
+| LAYOUT-2 | `src/components/combat/__tests__/handLayout.test.js`（6～10 張、寬 300／420／560px）；`crazygames/emberstair/test/screens.mjs` 以 1440×900、800×450、390×844 各放 6～10 張手牌，點擊測試卡名條與牌堆標籤 | ✅ 通過 |
 | FLOW-7 | Chromium 以正式建置檔量測 320、375、414、768、1024、1280、1440px：開始、戰鬥、結算畫面都沒有橫向捲動；1024px 以上開始畫面維持 1000px、結算畫面維持 600px | ✅ 通過 |
 | 開局隨機值 0、0.3、0.6、0.999 都選到普通敵人 | `src/game/__tests__/reducer.test.js` | ✅ 通過 |
 | FLOW-4 同一毫秒雙擊 | Chromium 375px 正式建置檔：修正前 40 次雙擊 4 次沒出牌，修正後全部出牌，見 `openspec/baseline-report.md` | ✅ 通過 |
@@ -133,6 +141,7 @@
 | 固定 11 層 | 本專案無地圖，以固定樓層表代替第一章 | 偏離原作，見 `openspec/baseline-report.md` §2.2 |
 | 換場保留生命值、重設格擋／力量／狀態／雷珠 | 社群 wiki 對原作的描述 | 推定 |
 | 能力牌打出後不進棄牌堆 | 社群 wiki 對原作的描述 | 推定 |
+| FLOW-15 | `tests/layout/hand.layout.mjs` 的 short1280、short1366 專案：scrollHeight 不超過視窗高，手牌與結束回合底邊在視窗內 | ✅ 通過 |
 | FLOW-15 | 2026-12-21 正式站 https://spire.yanchen.app/#local，Chromium、Firefox、WebKit 各量 1280×720 與 1366×768：scrollHeight 等於視窗高，結束回合底邊 658／706、手牌底邊 645／669，無橫向捲動 | ✅ 通過 |
 
 讀碼得出、未實測：
