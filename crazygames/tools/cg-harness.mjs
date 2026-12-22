@@ -23,7 +23,7 @@ const AUDIO_PROBE = `(() => {
 
 /** Opens a page with the real CrazyGames SDK allowed and records SDK events and network bytes. */
 export async function openCrazy(url, { viewport = { width: 1280, height: 720 }, isMobile = false, hasTouch = false } = {}) {
-  const browser = await chromium.launch({
+  const browser = await chromium.launch({ channel: process.env.CG_CHANNEL || undefined,
     args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'],
   });
   // CG_SCALE renders screenshots at a higher pixel density (used for store covers).

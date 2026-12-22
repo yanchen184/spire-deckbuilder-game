@@ -5,7 +5,7 @@
 | 欄位 | 內容 |
 |---|---|
 | Game name | Emberstair |
-| Upload | `crazygames/emberstair/emberstair-crazygames.zip`（HTML5，index.html 在根目錄；16 個檔、解壓 0.46 MB、zip 0.31 MB；到 gameplay start 為止共 7 個請求 446 KB（含 SDK）） |
+| Upload | `crazygames/emberstair/emberstair-crazygames.zip`（HTML5，index.html 在根目錄；17 個檔、解壓 0.48 MB、zip 0.31 MB；到 gameplay start 為止共 7 個請求 449 KB（含 SDK）） |
 | Category | Card（備選 Strategy） |
 | Tags | `card`, `deck-building`, `roguelike`, `turn-based`, `strategy`, `singleplayer`, `mobile` |
 | Orientation | Landscape（直向手機也可玩） |

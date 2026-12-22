@@ -89,6 +89,7 @@ try {
       await page.waitForTimeout(250);
     }
     await page.locator('.result-screen.victory').waitFor();
+    await page.locator('.reward-card').first().evaluate((el) => el.scrollIntoView({ block: 'start' }));
     await page.waitForTimeout(400);
     await check('reward');
 
