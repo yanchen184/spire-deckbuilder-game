@@ -1,5 +1,7 @@
 // Screenshots of combat, reward and deck screens at 1440x900, 800x450 and 390x844,
-// with layout checks: card names fully visible, toasts not covering any button, no horizontal scroll.
+// plus combat with 6–10 cards in hand (screenshot at 10), with layout checks: card names fully visible,
+// card header strips and pile labels not covered, card type line on one line inside the card,
+// toasts not covering any button or text, no horizontal scroll.
 // Run from the repo root after `npm run build:crazygames`:
 //   node crazygames/emberstair/test/screens.mjs [dist-dir]   (default: dist-crazygames)
 import fs from 'node:fs';
@@ -7,6 +9,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { serve } from '../../tools/harness.mjs';
 
+const RUN_KEY = 'emberstair.run.v1';
 const OUT = path.resolve('crazygames', 'emberstair', 'test', 'screens');
 fs.mkdirSync(OUT, { recursive: true });
 const VIEWPORTS = {
@@ -41,14 +44,65 @@ const audit = () => {
     const t = toast.getBoundingClientRect();
     return buttons.filter((b) => overlaps(t, b.getBoundingClientRect())).map((b) => `${toast.textContent} × ${b.textContent.trim().slice(0, 24)}`);
   });
+  // Points across a box (inset 2px) that lie inside the viewport.
+  const samples = (r) => [0.02, 0.25, 0.5, 0.75, 0.98].flatMap((fx) => [0.3, 0.7].map((fy) => [
+    Math.min(Math.max(r.left + 2, r.left + r.width * fx), r.right - 2),
+    Math.min(Math.max(r.top + 2, r.top + r.height * fy), r.bottom - 2),
+  ])).filter(([x, y]) => x >= 0 && y >= 0 && x < innerWidth && y < innerHeight);
+  const coveredBy = (el, owner) => samples(el.getBoundingClientRect()).map(([x, y]) => document.elementFromPoint(x, y))
+    .filter((hit) => !owner.contains(hit)).map((hit) => hit?.className || hit?.tagName);
+  // Card header strips (cost + name) and pile labels must be on top wherever they are on screen.
+  const headerCovered = [...document.querySelectorAll('.card-header')].filter(visible).flatMap((header) => {
+    const hits = coveredBy(header, header.closest('.card'));
+    return hits.length ? [`${header.textContent} under ${hits[0]}`] : [];
+  });
+  const pileCovered = [...document.querySelectorAll('.pile')].filter(visible).flatMap((pile) => {
+    const hits = coveredBy(pile, pile);
+    return hits.length || !/\d/.test(pile.textContent) ? [`${pile.textContent} under ${hits[0] ?? '-'}`] : [];
+  });
+  const typeClipped = [...document.querySelectorAll('.card-type')].filter(visible).filter((el) => {
+    const box = el.closest('.card').getBoundingClientRect();
+    const last = [...el.children].filter(visible).at(-1)?.getBoundingClientRect();
+    const lineHeight = parseFloat(getComputedStyle(el).fontSize) * 1.6;
+    return el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().height > lineHeight
+      || (last && last.right > box.right - 2);
+  }).map((el) => el.textContent);
+  // Text a toast sits on: hide the toast, then check the glyph boxes of every text node it overlaps.
+  const toastCovers = [...document.querySelectorAll('.cg-toast')].filter(visible).flatMap((toast) => {
+    const t = toast.getBoundingClientRect();
+    toast.style.visibility = 'hidden';
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const covered = [];
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const el = n.parentElement;
+      if (!n.textContent.trim() || !el || toast.contains(el) || !visible(el)) continue;
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      const hit = [...range.getClientRects()].some((r) => {
+        if (!overlaps(t, r)) return false;
+        const x = (Math.max(t.left, r.left) + Math.min(t.right, r.right)) / 2;
+        const y = (Math.max(t.top, r.top) + Math.min(t.bottom, r.bottom)) / 2;
+        return el.contains(document.elementFromPoint(x, y));
+      });
+      if (hit) covered.push(`${toast.textContent} × ${n.textContent.trim().slice(0, 24)}`);
+    }
+    toast.style.visibility = '';
+    return covered;
+  });
   return {
     names: names.length,
+    hand: document.querySelectorAll('.hand .card').length,
     truncated,
     nameOutsideCard,
     tinyText,
+    headerCovered,
+    pileCovered,
+    typeClipped,
     toasts: document.querySelectorAll('.cg-toast').length,
     toastHits,
+    toastCovers,
     horizontalScroll: document.documentElement.scrollWidth > innerWidth,
+    verticalOverflow: Math.max(0, document.documentElement.scrollHeight - innerHeight),
   };
 };
 
@@ -75,8 +129,32 @@ try {
     await press(page.locator('.cg-primary'));
     await press(page.getByRole('button', { name: 'Skip' }));
     await page.locator('.hand .card').first().waitFor();
+    if (!touch) await page.mouse.move(1, 1);
     await page.waitForTimeout(900);
     await check('combat');
+
+    // Hands of 6–10 cards: rewrite the auto-saved run, reload and continue it.
+    const readRun = () => page.evaluate((key) => (window.CGBridge?.storage ?? window.localStorage).getItem(key), RUN_KEY);
+    const writeRun = (value) => page.evaluate(([key, v]) => (window.CGBridge?.storage ?? window.localStorage).setItem(key, v), [RUN_KEY, value]);
+    const resume = async () => {
+      await page.reload();
+      await press(page.locator('.cg-primary'));
+      await page.locator('.hand .card').first().waitFor();
+      if (!touch) await page.mouse.move(1, 1);
+      await page.waitForTimeout(700);
+    };
+    const saved = await readRun();
+    const run = JSON.parse(saved);
+    const pool = [...run.state.hand, ...run.state.drawPile, ...run.state.discardPile];
+    for (let size = 6; size <= 10; size += 1) {
+      const hand = Array.from({ length: size }, (_, i) => ({ ...pool[i % pool.length], instanceId: `shot${i}` }));
+      await writeRun(JSON.stringify({ ...run, state: { ...run.state, hand } }));
+      await resume();
+      results[`hand${size}`] = await page.evaluate(audit);
+      if (size === 10) await shot('hand10');
+    }
+    await writeRun(saved);
+    await resume();
 
     for (let step = 0; step < 120 && !(await page.locator('.result-screen.victory').count()); step += 1) {
       const card = page.locator('.hand .card:not(.disabled)').last();
@@ -112,7 +190,10 @@ try {
 
 for (const [label, results] of Object.entries(report)) {
   for (const [name, r] of Object.entries(results)) {
-    const bad = r.missing || r.truncated.length || r.nameOutsideCard.length || r.tinyText.length || r.toastHits.length || r.horizontalScroll;
+    const bad = r.missing || r.truncated.length || r.nameOutsideCard.length || r.tinyText.length || r.toastHits.length
+      || r.headerCovered.length || r.pileCovered.length || r.typeClipped.length || r.toastCovers.length || r.horizontalScroll
+      // Combat fits the frame on desktop sizes; the touch layout scrolls by design.
+      || (!VIEWPORTS[label].hasTouch && /^(combat|hand)/.test(name) && r.verticalOverflow > 1);
     if (bad) failed = true;
     console.log(`${bad ? 'FAIL' : 'ok  '} ${label} ${name} ${JSON.stringify(r)}`);
   }

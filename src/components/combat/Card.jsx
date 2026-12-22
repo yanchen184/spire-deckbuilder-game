@@ -17,6 +17,8 @@ export const DOUBLE_CLICK_MS = 300;
 const Card = ({ card, onClick, disabled }) => {
   const lastClickTime = useRef(null);
   const art = artUrl('cards', card.type);
+  const typeLabel = cardTypeLabel(card.type, CARD_TYPE[card.type]);
+  const rarityLabel = cardRarityLabel(card.rarity, CARD_RARITY[card.rarity]);
   
   // 卡牌類型背景顏色
   const getCardTypeColor = () => {
@@ -93,9 +95,10 @@ const Card = ({ card, onClick, disabled }) => {
       </div>
       
       <div className="card-body">
-        <div className="card-type">
+        <div className="card-type" title={`${typeLabel} • ${rarityLabel}`}>
           <span className="card-gem" aria-hidden="true" />
-          {cardTypeLabel(card.type, CARD_TYPE[card.type])} • {cardRarityLabel(card.rarity, CARD_RARITY[card.rarity])}
+          <span className="card-type-name">{typeLabel}</span>
+          <span className="card-rarity">• {rarityLabel}</span>
         </div>
         <div className="card-description">
           {cardDesc(card)}

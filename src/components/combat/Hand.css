@@ -27,6 +27,16 @@
   transform: translateY(-30px) scale(1.1) !important;
 }
 
+/* Hand.jsx 量過寬度後用絕對定位排牌（handLayout.js），高度由 inline style 給。 */
+.hand.hand-row,
+.hand.hand-stagger {
+  display: block;
+  box-sizing: content-box;
+  min-height: 0;
+  padding: 0;
+  margin-top: 12px;
+}
+
 .empty-hand {
   display: flex;
   justify-content: center;
