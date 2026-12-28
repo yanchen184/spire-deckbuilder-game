@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { charactersData } from '../data/characters';
 import { tr } from '../i18n';
 import { charDesc, charName } from '../i18n/text';
-import { FLOOR_PLAN } from '../game/reducer';
+import { TOTAL_FLOORS } from '../game/reducer';
 import { ACHIEVEMENTS, HERO_UNLOCK_FLOOR, isHeroUnlocked } from './progress';
 import Portrait from '../components/art/Portrait';
 
@@ -78,7 +78,7 @@ const Achievements = ({ progress }) => (
     <p className="cg-stats">
       {tr(
         `冒險 ${progress.runs} 局・登頂 ${progress.wins} 次・最高第 ${progress.bestFloor} 層`,
-        `Runs ${progress.runs} · Clears ${progress.wins} · Best floor ${progress.bestFloor}/${FLOOR_PLAN.length}`,
+        `Runs ${progress.runs} · Clears ${progress.wins} · Best floor ${progress.bestFloor}/${TOTAL_FLOORS}`,
       )}
     </p>
   </section>
@@ -96,7 +96,7 @@ const HomeScreen = ({ progress, savedRun, date, dailyHeroId, onContinue, onPlay,
     <div className="cg-home">
       <header className="cg-home-head">
         <h1>{tr('燼光長階', 'Emberstair')}</h1>
-        <p>{tr(`爬上 ${FLOOR_PLAN.length} 層長階，沿路收集卡牌，擊敗盡頭的守門者。`, `Climb ${FLOOR_PLAN.length} floors, build your deck, defeat the keeper at the top.`)}</p>
+        <p>{tr(`爬上 ${TOTAL_FLOORS} 層長階，沿路收集卡牌，擊敗盡頭的守門者。`, `Climb ${TOTAL_FLOORS} floors, build your deck, defeat the keeper at the top.`)}</p>
       </header>
 
       <div className="cg-home-grid">

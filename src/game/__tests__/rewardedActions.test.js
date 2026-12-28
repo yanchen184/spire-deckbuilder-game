@@ -4,17 +4,22 @@ import { cardsData } from '../../data/cards';
 const act = (type, payload) => ({ type, payload });
 const reduce = (state, ...actions) => actions.reduce(gameReducer, state);
 
-const start = () => reduce(
+const onMap = () => reduce(
   initialState,
   act(ACTION_TYPES.SELECT_CHARACTER, 'hearthguard'),
   act(ACTION_TYPES.START_GAME, { seed: 1 })
 );
 
+const start = () => {
+  const state = onMap();
+  return gameReducer(state, act(ACTION_TYPES.ENTER_NODE, state.map.rows[0][0].id));
+};
+
 const strike = { ...cardsData.find((c) => c.id === 'ember_strike'), instanceId: 'strike-x' };
 
 const victory = () => {
   const state = start();
-  const weak = { ...state, hand: [strike], energy: 3, currentEnemy: { ...state.currentEnemy, currentHealth: 1, block: 0 } };
+  const weak = { ...state, hand: [strike], energy: 3, enemies: [{ ...state.enemies[0], currentHealth: 1, block: 0 }] };
   return gameReducer(weak, act(ACTION_TYPES.PLAY_CARD, strike));
 };
 
@@ -23,7 +28,7 @@ const gameOver = () => {
   const dying = {
     ...state,
     player: { ...state.player, currentHealth: 1, block: 0 },
-    currentEnemy: { ...state.currentEnemy, intent: { id: 'hit', name: '打', damage: 50 } }
+    enemies: [{ ...state.enemies[0], intent: { id: 'hit', name: '打', damage: 50 } }]
   };
   return reduce(dying, act(ACTION_TYPES.END_TURN), act(ACTION_TYPES.ENEMY_ACTION));
 };
@@ -57,11 +62,10 @@ describe('額外選卡', () => {
 
 describe('營火加倍治療', () => {
   test('回復最大生命 70%（不超過上限），只在歇腳處有效', () => {
-    const won = { ...victory(), floor: 8 };
-    const camp = gameReducer({ ...won, player: { ...won.player, currentHealth: 20 } }, act(ACTION_TYPES.CONTINUE_ADVENTURE));
-    expect(camp.gameState).toBe(GAME_STATE.REST);
+    const won = victory();
+    const camp = { ...won, gameState: GAME_STATE.REST, player: { ...won.player, currentHealth: 20 } };
     const rested = gameReducer(camp, act(ACTION_TYPES.REST_BONUS));
-    expect(rested).toMatchObject({ gameState: GAME_STATE.COMBAT, floor: 10 });
+    expect(rested).toMatchObject({ gameState: GAME_STATE.MAP });
     expect(rested.player.currentHealth).toBe(20 + Math.floor(won.player.maxHealth * REST_BONUS_HEAL_RATIO));
     expect(gameReducer(won, act(ACTION_TYPES.REST_BONUS))).toBe(won);
   });
@@ -78,7 +82,7 @@ describe('復活', () => {
     expect(back.energy).toBe(back.maxEnergy);
 
     const again = reduce(
-      { ...back, player: { ...back.player, currentHealth: 1, block: 0 }, currentEnemy: { ...back.currentEnemy, intent: { id: 'hit', name: '打', damage: 50 } } },
+      { ...back, player: { ...back.player, currentHealth: 1, block: 0 }, enemies: [{ ...back.enemies[0], intent: { id: 'hit', name: '打', damage: 50 } }] },
       act(ACTION_TYPES.END_TURN),
       act(ACTION_TYPES.ENEMY_ACTION)
     );

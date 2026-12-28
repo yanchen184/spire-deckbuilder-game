@@ -80,7 +80,7 @@ export function LobbyGameProvider({ children }) {
     }
   }, [apply]);
 
-  const act = useCallback((type, payload) => perform(() => sendAction(runRef.current?.id, type, payload)), [perform]);
+  const act = useCallback((type, payload, targetId) => perform(() => sendAction(runRef.current?.id, type, payload, targetId)), [perform]);
 
   const startNewRun = useCallback(() => perform(newRun), [perform]);
 
@@ -113,7 +113,13 @@ export function LobbyGameProvider({ children }) {
     restartGame: startNewRun,
     selectCharacter,
     startGame: () => act(ACTION_TYPES.START_GAME),
-    playCard: (card) => act(ACTION_TYPES.PLAY_CARD, card.instanceId),
+    enterNode: (nodeId) => act(ACTION_TYPES.ENTER_NODE, nodeId),
+    playCard: (card, targetId) => act(ACTION_TYPES.PLAY_CARD, card.instanceId, targetId),
+    usePotion: (index, targetId) => act(ACTION_TYPES.USE_POTION, index, targetId),
+    temper: () => act(ACTION_TYPES.TEMPER),
+    buyItem: (index) => act(ACTION_TYPES.BUY_ITEM, index),
+    removeCard: (instanceId) => act(ACTION_TYPES.REMOVE_CARD, instanceId),
+    chooseEvent: (choiceId) => act(ACTION_TYPES.EVENT_CHOICE, choiceId),
     endTurn: () => act(ACTION_TYPES.END_TURN),
     chooseRewardCard: (cardId) => act(ACTION_TYPES.CHOOSE_REWARD_CARD, cardId),
     continueAdventure: () => act(ACTION_TYPES.CONTINUE_ADVENTURE),

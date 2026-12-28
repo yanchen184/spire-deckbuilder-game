@@ -7,8 +7,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { cardsData } from '../../../src/data/cards.js';
+import { cardDesc, cardName } from '../../../src/i18n/text.js';
+import { setLang } from '../../../src/i18n/index.js';
 import { serve } from '../../tools/harness.mjs';
 
+setLang('en');
+const EN_TEXT = (card) => cardName(card).length * 3 + cardDesc(card).length;
 const RUN_KEY = 'emberstair.run.v1';
 const OUT = path.resolve('crazygames', 'emberstair', 'test', 'screens');
 fs.mkdirSync(OUT, { recursive: true });
@@ -20,24 +25,27 @@ const VIEWPORTS = {
 
 /** Runs in the page: every visible card / reward name and toast is checked against its box and every button. */
 const audit = () => {
+  const dialog = document.querySelector('[aria-modal="true"]');
   const visible = (el) => {
+    // Anything behind an open dialog is not on screen for the player.
+    if (dialog && !dialog.contains(el) && !el.closest('.cg-toasts')) return false;
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
   };
   const overlaps = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
-  const names = [...document.querySelectorAll('.card-name, .reward-card-name')].filter(visible);
+  const names = [...document.querySelectorAll('.card-name, .shop-name')].filter(visible);
   const truncated = names.filter((el) => {
     const style = getComputedStyle(el);
     return el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1
       || style.textOverflow === 'ellipsis' || el.textContent.includes('…');
   }).map((el) => el.textContent);
   const nameOutsideCard = names.filter((el) => {
-    const card = el.closest('.card, .reward-card');
+    const card = el.closest('.card, .shop-slot');
     const a = el.getBoundingClientRect();
     const b = card.getBoundingClientRect();
     return a.left < b.left - 0.5 || a.right > b.right + 0.5 || a.top < b.top - 0.5 || a.bottom > b.bottom + 0.5;
   }).map((el) => el.textContent);
-  const tinyText = [...document.querySelectorAll('.card-name, .card-description, .card-type, .reward-card-name, .reward-card-description')]
+  const tinyText = [...document.querySelectorAll('.card-name, .card-description, .card-type, .shop-name, .shop-desc')]
     .filter(visible).filter((el) => parseFloat(getComputedStyle(el).fontSize) < 11).map((el) => el.textContent.slice(0, 20));
   const buttons = [...document.querySelectorAll('button, [role="button"], .card')].filter(visible);
   const toastHits = [...document.querySelectorAll('.cg-toast')].filter(visible).flatMap((toast) => {
@@ -98,6 +106,7 @@ const audit = () => {
     headerCovered,
     pileCovered,
     typeClipped,
+    descriptionClipped: [...document.querySelectorAll('.card')].filter(visible).filter((el) => el.scrollHeight > el.clientHeight + 1).map((el) => el.dataset.card),
     toasts: document.querySelectorAll('.cg-toast').length,
     toastHits,
     toastCovers,
@@ -112,12 +121,12 @@ const browser = await chromium.launch();
 const report = {};
 let failed = false;
 try {
-  for (const [label, contextOptions] of Object.entries(VIEWPORTS)) {
+  await Promise.all(Object.entries(VIEWPORTS).map(async ([label, contextOptions]) => {
     const context = await browser.newContext(contextOptions);
     const page = await context.newPage();
     const touch = Boolean(contextOptions.hasTouch);
     const press = (loc) => (touch ? loc.tap() : loc.click());
-    const play = async (loc) => (touch ? (await loc.tap(), loc.tap()) : loc.dblclick());
+    const play = async (loc) => { await press(loc); await press(loc); };
     const shot = (name) => page.screenshot({ path: path.join(OUT, `${label}-${name}.png`) });
     const results = {};
     const check = async (name) => {
@@ -127,6 +136,7 @@ try {
 
     await page.goto(server.url);
     await press(page.locator('.cg-primary'));
+    await press(page.locator('.map-node.is-open').first());
     await press(page.getByRole('button', { name: 'Skip' }));
     await page.locator('.hand .card').first().waitFor();
     if (!touch) await page.mouse.move(1, 1);
@@ -145,7 +155,9 @@ try {
     };
     const saved = await readRun();
     const run = JSON.parse(saved);
-    const pool = [...run.state.hand, ...run.state.drawPile, ...run.state.discardPile];
+    // Longest names and texts first, so a full hand is also the worst case.
+    const length = (card) => EN_TEXT(card);
+    const pool = cardsData.filter((card) => card.type !== 'status').sort((a, b) => length(b) - length(a)).slice(0, 10);
     for (let size = 6; size <= 10; size += 1) {
       const hand = Array.from({ length: size }, (_, i) => ({ ...pool[i % pool.length], instanceId: `shot${i}` }));
       await writeRun(JSON.stringify({ ...run, state: { ...run.state, hand } }));
@@ -182,7 +194,7 @@ try {
     }
     report[label] = results;
     await context.close();
-  }
+  }));
 } finally {
   await browser.close();
   await server.close();
@@ -191,7 +203,7 @@ try {
 for (const [label, results] of Object.entries(report)) {
   for (const [name, r] of Object.entries(results)) {
     const bad = r.missing || r.truncated.length || r.nameOutsideCard.length || r.tinyText.length || r.toastHits.length
-      || r.headerCovered.length || r.pileCovered.length || r.typeClipped.length || r.toastCovers.length || r.horizontalScroll
+      || r.headerCovered.length || r.pileCovered.length || r.typeClipped.length || r.descriptionClipped.length || r.toastCovers.length || r.horizontalScroll
       // Combat fits the frame on desktop sizes; the touch layout scrolls by design.
       || (!VIEWPORTS[label].hasTouch && /^(combat|hand)/.test(name) && r.verticalOverflow > 1);
     if (bad) failed = true;

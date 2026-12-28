@@ -1,9 +1,16 @@
 import { ACTION_TYPES, GAME_STATE, gameReducer, initialState } from '../../game/reducer';
+import { reachableNodes } from '../../game/map';
 import {
   applyTransition, awardAchievements, dailyHero, dailySeed, defaultProgress, isHeroUnlocked,
   isSavable, parseProgress, parseRun, startRunState,
 } from '../progress';
 import { createAdClock, MIDGAME_INTERVAL_MS, REWARDED_GAP_MS } from '../adPolicy';
+
+/** 開局後踏上第一個節點，進入第一場戰鬥。 */
+const firstFight = (hero, seed) => {
+  const start = startRunState(hero, seed);
+  return gameReducer(start, { type: ACTION_TYPES.ENTER_NODE, payload: reachableNodes(start.map, null)[0] });
+};
 
 describe('progress', () => {
   test('a new run counts once and remembers the hero', () => {
@@ -11,16 +18,19 @@ describe('progress', () => {
     const p = applyTransition(defaultProgress(), initialState, start);
     expect(p.runs).toBe(1);
     expect(p.lastHero).toBe('ashwalker');
-    expect(p.bestFloor).toBe(1);
+    expect(p.bestFloor).toBe(0);
+    expect(applyTransition(p, start, firstFight('ashwalker', 7)).bestFloor).toBe(1);
     expect(p.cardsSeen.length).toBeGreaterThan(0);
     expect(applyTransition(p, start, start).runs).toBe(1);
   });
 
   test('winning a fight, dying and reviving update the stats', () => {
-    const fight = startRunState('hearthguard', 3);
+    const fight = firstFight('hearthguard', 3);
     const won = { ...fight, gameState: GAME_STATE.VICTORY };
     let p = applyTransition(defaultProgress(), fight, won);
-    expect(p.enemiesDefeated).toBe(1);
+    expect(p.enemiesDefeated).toBe(fight.enemies.length);
+    expect(p.elitesDefeated).toBe(0);
+    expect(applyTransition(p, fight, { ...won, encounter: 'elite' }).elitesDefeated).toBe(1);
     const dead = { ...fight, gameState: GAME_STATE.GAME_OVER };
     p = applyTransition(p, fight, dead);
     expect(p.deaths).toBe(1);
@@ -34,7 +44,9 @@ describe('progress', () => {
 
   test('daily runs track the streak across consecutive days', () => {
     const start = startRunState('steamwright', dailySeed('2026-12-20'));
+    const fight = firstFight('steamwright', dailySeed('2026-12-20'));
     let p = applyTransition(defaultProgress(), initialState, start, { mode: 'daily', date: '2026-12-20' });
+    p = applyTransition(p, start, fight, { mode: 'daily', date: '2026-12-20' });
     expect(p.daily).toMatchObject({ streak: 1, played: 1, bestDate: '2026-12-20', bestFloor: 1 });
     p = applyTransition(p, initialState, { ...start, seed: 99 }, { mode: 'daily', date: '2026-12-21' });
     expect(p.daily.streak).toBe(2);
@@ -58,7 +70,8 @@ describe('progress', () => {
     expect(parseProgress('{oops')).toEqual(defaultProgress());
     expect(parseProgress(JSON.stringify({ runs: 4 })).runs).toBe(4);
     expect(parseRun('nope')).toBeNull();
-    const state = startRunState('hearthguard', 1);
+    expect(isSavable(startRunState('hearthguard', 1))).toBe(true);
+    const state = firstFight('hearthguard', 1);
     expect(parseRun(JSON.stringify({ mode: 'normal', state }))?.state.floor).toBe(1);
     expect(isSavable({ ...state, isPlayerTurn: false })).toBe(false);
   });

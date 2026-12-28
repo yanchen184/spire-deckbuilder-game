@@ -1,4 +1,4 @@
-import { ACTION_TYPES, FLOOR_PLAN, GAME_STATE, gameReducer, initialState } from '../game/reducer';
+import { ACTION_TYPES, GAME_STATE, gameReducer, initialState } from '../game/reducer';
 import { LEGACY_IDS, refreshNames } from '../game/refreshNames';
 
 export const PROGRESS_KEY = 'emberstair.progress.v1';
@@ -15,7 +15,7 @@ export const STREAK_GOAL = 3;
 export const ACHIEVEMENTS = [
   { id: 'first_blood', label: ['初戰告捷', 'First Blood'], hint: ['擊敗第一個敵人', 'Defeat your first enemy'], test: (p) => p.enemiesDefeated >= 1 },
   { id: 'elite_slayer', label: ['精英剋星', 'Elite Slayer'], hint: ['擊敗一名精英', 'Defeat an elite'], test: (p) => p.elitesDefeated >= 1 },
-  { id: 'halfway', label: ['半山腰', 'Halfway Up'], hint: ['抵達第 6 層', 'Reach floor 6'], test: (p) => p.bestFloor >= 6 },
+  { id: 'halfway', label: ['半山腰', 'Halfway Up'], hint: ['抵達第 11 層', 'Reach floor 11'], test: (p) => p.bestFloor >= 11 },
   { id: 'summit', label: ['登頂', 'Summit'], hint: ['擊敗首領，走完長階', 'Defeat the boss and clear the stair'], test: (p) => p.wins >= 1 },
   { id: 'collector', label: ['收藏家', 'Collector'], hint: [`收集 ${COLLECTOR_CARD_COUNT} 種不同的卡牌`, `Collect ${COLLECTOR_CARD_COUNT} different cards`], test: (p) => p.cardsSeen.length >= COLLECTOR_CARD_COUNT },
   { id: 'veteran', label: ['老手', 'Veteran'], hint: [`開始 ${VETERAN_RUNS} 局冒險`, `Start ${VETERAN_RUNS} runs`], test: (p) => p.runs >= VETERAN_RUNS },
@@ -77,15 +77,15 @@ export const awardAchievements = (progress) => {
  */
 export const applyTransition = (progress, prev, next, run = {}) => {
   let p = progress;
-  const started = next.seed !== null && next.floor === 1 && next.gameState === GAME_STATE.COMBAT && prev.seed !== next.seed;
+  const started = next.seed !== null && next.floor === 0 && next.gameState === GAME_STATE.MAP && prev.seed !== next.seed;
   if (started) {
     p = { ...p, runs: p.runs + 1, lastHero: next.selectedCharacterId ?? p.lastHero };
     if (run.mode === 'daily') p = { ...p, daily: startDaily(p.daily, run.date) };
   }
   const leftCombat = prev.gameState === GAME_STATE.COMBAT && prev.floor === next.floor;
   if (leftCombat && (next.gameState === GAME_STATE.VICTORY || next.gameState === GAME_STATE.CLEARED)) {
-    const elite = FLOOR_PLAN[next.floor - 1] === 'elite';
-    p = { ...p, enemiesDefeated: p.enemiesDefeated + 1, elitesDefeated: p.elitesDefeated + (elite ? 1 : 0) };
+    const elite = next.encounter === 'elite';
+    p = { ...p, enemiesDefeated: p.enemiesDefeated + next.enemies.length, elitesDefeated: p.elitesDefeated + (elite ? 1 : 0) };
   }
   if (leftCombat && next.gameState === GAME_STATE.GAME_OVER) p = { ...p, deaths: p.deaths + 1 };
   if (prev.gameState !== GAME_STATE.CLEARED && next.gameState === GAME_STATE.CLEARED) p = { ...p, wins: p.wins + 1 };
@@ -136,11 +136,12 @@ export const startRunState = (heroId, seed) => [
   { type: ACTION_TYPES.START_GAME, payload: { seed } },
 ].reduce(gameReducer, initialState);
 
-/** 只在畫面穩定、可直接續玩的時候存局：戰鬥中的玩家回合、戰後獎勵、營火。 */
+const STABLE = [GAME_STATE.MAP, GAME_STATE.VICTORY, GAME_STATE.REST, GAME_STATE.SHOP, GAME_STATE.EVENT];
+
+/** 只在畫面穩定、可直接續玩的時候存局：戰鬥中的玩家回合，以及途中的各個畫面。 */
 export const isSavable = (state) =>
   (state.gameState === GAME_STATE.COMBAT && state.isPlayerTurn) ||
-  state.gameState === GAME_STATE.VICTORY ||
-  state.gameState === GAME_STATE.REST;
+  STABLE.includes(state.gameState);
 
 /** 讀取中途存檔；格式不符時回傳 null。 */
 export const parseRun = (raw) => {

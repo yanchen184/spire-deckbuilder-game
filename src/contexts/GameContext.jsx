@@ -2,8 +2,8 @@ import React, { createContext, useCallback, useContext, useEffect, useReducer, u
 import { ACTION_TYPES, GAME_STATE, gameReducer, initialState, pileCounts } from '../game/reducer';
 import { randomSeed } from '../game/rng';
 
-export const ENEMY_ACTION_DELAY = 1000;
-export const PLAYER_TURN_DELAY = 500;
+export const ENEMY_ACTION_DELAY = 600;
+export const PLAYER_TURN_DELAY = 400;
 
 export const GameContext = createContext();
 
@@ -49,9 +49,21 @@ export const GameProvider = ({ children, createSeed = randomSeed, initialRun = n
     dispatch({ type: ACTION_TYPES.START_GAME, payload: { seed: createSeed() } });
   }, [clearTimers, createSeed]);
 
-  const playCard = useCallback((card) => {
-    dispatch({ type: ACTION_TYPES.PLAY_CARD, payload: card });
+  const enterNode = useCallback((nodeId) => {
+    clearTimers();
+    dispatch({ type: ACTION_TYPES.ENTER_NODE, payload: nodeId });
+  }, [clearTimers]);
+
+  /** targetId 是敵人的 uid，只有要選目標的牌需要。 */
+  const playCard = useCallback((card, targetId) => {
+    dispatch({ type: ACTION_TYPES.PLAY_CARD, payload: card, targetId });
   }, []);
+
+  const usePotion = useCallback((index, targetId) => dispatch({ type: ACTION_TYPES.USE_POTION, payload: index, targetId }), []);
+  const temper = useCallback(() => dispatch({ type: ACTION_TYPES.TEMPER }), []);
+  const buyItem = useCallback((index) => dispatch({ type: ACTION_TYPES.BUY_ITEM, payload: index }), []);
+  const removeCard = useCallback((instanceId) => dispatch({ type: ACTION_TYPES.REMOVE_CARD, payload: instanceId }), []);
+  const chooseEvent = useCallback((choiceId) => dispatch({ type: ACTION_TYPES.EVENT_CHOICE, payload: choiceId }), []);
 
   const chooseRewardCard = useCallback((cardId) => {
     dispatch({ type: ACTION_TYPES.CHOOSE_REWARD_CARD, payload: cardId });
@@ -99,7 +111,13 @@ export const GameProvider = ({ children, createSeed = randomSeed, initialRun = n
         initGame,
         selectCharacter,
         startGame,
+        enterNode,
         playCard,
+        usePotion,
+        temper,
+        buyItem,
+        removeCard,
+        chooseEvent,
         endTurn,
         chooseRewardCard,
         continueAdventure,

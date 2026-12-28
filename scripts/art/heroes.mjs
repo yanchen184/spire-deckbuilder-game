@@ -3,6 +3,20 @@ import { INK, P, shape, flat, circ, ell, line, tube, g, rivet, crack, spark, puf
 
 export const HERO_SIZE = { w: 512, h: 768 };
 
+/**
+ * Pose of the front arm: `arm` turns the whole arm around the shoulder, `tool` turns the weapon around the hand,
+ * `glow` replaces the weapon with a flame held in the hand.
+ */
+const POSES = {
+  hearthguard: { idle: { arm: 0, tool: 0 }, attack: { arm: 74, tool: -136 }, cast: { arm: -14, tool: -34, guard: true } },
+  ashwalker: { idle: { arm: 0, tool: 0 }, attack: { arm: 82, tool: -22 }, cast: { arm: 104, glow: true } },
+  steamwright: { idle: { arm: 0, tool: 0 }, attack: { arm: -62, tool: 134 }, cast: { arm: -128, tool: 196, steam: true } },
+};
+
+const flameOrb = (x, y) => circ(x, y, 46, '#4f978e', false, { opacity: 0.35 }) +
+  shape(`M${x} ${y + 44} Q${x - 44} ${y + 34} ${x - 36} ${y - 6} Q${x - 28} ${y - 34} ${x - 4} ${y - 62} Q${x} ${y - 34} ${x + 20} ${y - 28} Q${x + 44} ${y + 10} ${x + 30} ${y + 34} Q${x + 18} ${y + 44} ${x} ${y + 44} Z`, P.ember) +
+  flat(`M${x} ${y + 36} Q${x - 22} ${y + 26} ${x - 14} ${y} Q${x - 4} ${y - 16} ${x + 2} ${y - 26} Q${x + 22} ${y + 10} ${x + 14} ${y + 28} Q${x + 8} ${y + 36} ${x} ${y + 36} Z`, P.emberCore);
+
 function boots(xs, y, fill = P.leather, shade = P.leatherShade) {
   return xs.map((x) =>
     shape(`M${x - 40} ${y} L${x + 30} ${y} Q${x + 52} ${y + 6} ${x + 52} ${y + 30} L${x + 52} ${y + 42} L${x - 42} ${y + 42} Z`, fill) +
@@ -10,7 +24,8 @@ function boots(xs, y, fill = P.leather, shade = P.leatherShade) {
   ).join('');
 }
 
-export function hearthguard() {
+export function hearthguard(pose = 'idle') {
+  const { arm, tool, guard } = POSES.hearthguard[pose];
   const cape = shape('M164 236 Q116 480 92 724 L420 724 Q396 480 348 236 Z', '#a8352a') +
     flat('M300 250 Q356 480 392 716 L420 724 Q396 480 348 236 Z', '#86281f');
   const legs =
@@ -32,7 +47,7 @@ export function hearthguard() {
     }).join('');
   const belt = shape('M170 452 L342 452 L344 486 L168 486 Z', P.leather) +
     shape('M236 448 L276 448 L276 490 L236 490 Z', P.brass) + shape('M246 458 L266 458 L266 480 L246 480 Z', P.leatherShade);
-  const shieldGroup = g('translate(96 0)',
+  const shieldGroup = g(guard ? 'translate(-206 -64)' : 'translate(96 0)',
     circ(300, 470, 98, '#8a5434') + flat('M300 372 A98 98 0 0 1 300 568 Z', '#6e3f25') +
     circ(300, 470, 78, 'none', true) +
     line('M300 392 L300 548 M222 470 L378 470', INK, 7) + circ(300, 470, 26, P.steelLight) + circ(300, 470, 10, P.steelShade, false) +
@@ -55,10 +70,12 @@ export function hearthguard() {
     line('M256 214 L256 238', INK, 5) +
     shape('M244 122 Q248 74 292 80 Q270 98 270 120 Z', '#a8352a');
   const embers = spark(96, 120, 12) + spark(430, 150, 10) + spark(452, 640, 9) + spark(60, 560, 11);
-  return cape + legs + skirt + torso + core + belt + armL + hammer + pauldrons + helm + shieldGroup + embers;
+  const weaponArm = g(`rotate(${arm} 156 292)`, armL + g(`rotate(${tool} 140 478)`, hammer));
+  return cape + legs + skirt + torso + core + belt + weaponArm + pauldrons + helm + shieldGroup + embers;
 }
 
-export function ashwalker() {
+export function ashwalker(pose = 'idle') {
+  const { arm, tool, glow } = POSES.ashwalker[pose];
   const TEAL = '#4f978e';
   const TEAL_D = '#3a736c';
   const TEAL_L = '#86c4bb';
@@ -91,10 +108,12 @@ export function ashwalker() {
     line('M232 162 L252 166 M264 166 L284 162', INK, 4) +
     line('M230 140 Q240 156 236 170 M284 142 Q276 156 282 168', '#3b2b25', 6);
   const embers = spark(80, 160, 11, TEAL_L) + spark(440, 200, 9) + spark(456, 600, 10, TEAL_L) + spark(70, 420, 9);
-  return back + legs + tunic + straps + armL + blade + armR + wisp + capelet + hood + face + embers;
+  const weaponArm = g(`rotate(${arm} 166 300)`, armL + (glow ? g(`rotate(${-arm} 150 480)`, flameOrb(150, 440)) : g(`rotate(${tool} 150 480)`, blade)));
+  return back + legs + tunic + straps + weaponArm + armR + wisp + capelet + hood + face + embers;
 }
 
-export function steamwright() {
+export function steamwright(pose = 'idle') {
+  const { arm, tool, steam } = POSES.steamwright[pose];
   const boiler = shape('M146 196 Q146 162 256 162 Q366 162 366 196 L366 480 Q366 512 256 512 Q146 512 146 480 Z', P.brass) +
     flat('M300 166 Q366 170 366 196 L366 480 Q366 508 300 512 Z', P.brassShade) +
     flat('M164 210 L184 206 L184 470 L164 466 Z', P.brassLight) +
@@ -137,7 +156,20 @@ export function steamwright() {
     shape('M226 236 Q256 226 286 236 Q276 248 256 246 Q236 248 226 236 Z', '#6b3f26', { 'stroke-width': 4 }) +
     line('M240 252 Q256 260 272 252', INK, 4) + ell(222, 226, 10, 6, '#e89a86', { stroke: false }) + ell(290, 226, 10, 6, '#e89a86', { stroke: false });
   const embers = spark(84, 130, 10) + spark(70, 520, 9) + spark(452, 560, 10);
-  return boiler + chimney + gauge + legs + shirt + apron + armL + wrench + armR + scarf + head + embers;
+  const weaponArm = g(`rotate(${arm} 334 310)`, g(`rotate(${tool} 400 470)`, wrench) + armR);
+  const burst = steam ? puff(440, 250, 40) + puff(500, 190, 30) + puff(396, 176, 24) : '';
+  return boiler + chimney + gauge + legs + shirt + apron + armL + burst + weaponArm + scarf + head + embers;
 }
 
 export const HEROES = { hearthguard, ashwalker, steamwright };
+
+/** Battle sprites face right; the body is centred at BATTLE_CENTER so every pose of a hero overlaps exactly. */
+export const BATTLE_SIZE = { w: 880, h: 768 };
+const BATTLE_CENTER = 290;
+const FACES_LEFT = { hearthguard: true, ashwalker: true, steamwright: false };
+
+export const BATTLE_POSES = Object.fromEntries(Object.entries(HEROES).flatMap(([id, draw]) =>
+  ['idle', 'attack', 'cast'].map((pose) => [`${id}-${pose}`, () => g(
+    FACES_LEFT[id] ? `translate(${BATTLE_CENTER + 256} 0) scale(-1 1)` : `translate(${BATTLE_CENTER - 256} 0)`,
+    draw(pose),
+  )])));

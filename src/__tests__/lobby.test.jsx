@@ -2,6 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import GameShell from '../lobby/GameShell';
 import { ACTION_TYPES, gameReducer, initialState, pileCounts } from '../game/reducer';
+import { reachableNodes } from '../game/map';
 import * as client from '../lobby/lobbyClient';
 
 vi.mock('../lobby/lobbyClient', () => {
@@ -37,7 +38,8 @@ function view(state, id = 'run-1') {
 const startState = { ...initialState, deck: [], drawPile: [], discardPile: [] };
 const combatState = () => {
   const selected = gameReducer(initialState, { type: ACTION_TYPES.SELECT_CHARACTER, payload: 'hearthguard' });
-  return gameReducer(selected, { type: ACTION_TYPES.START_GAME, payload: { seed: 1 } });
+  const mapped = gameReducer(selected, { type: ACTION_TYPES.START_GAME, payload: { seed: 1 } });
+  return gameReducer(mapped, { type: ACTION_TYPES.ENTER_NODE, payload: reachableNodes(mapped.map, null)[0] });
 };
 
 async function renderLobby() {
@@ -89,10 +91,10 @@ describe('大廳模式', () => {
     expect(name).toHaveValue('阿明');
     expect(name).toHaveAttribute('readonly');
     expect(screen.getByTestId('lobby-stats')).toHaveTextContent('勝場3');
-    expect(screen.getByText('當前回合:')).toBeInTheDocument();
+    expect(screen.getByText('你的回合')).toBeInTheDocument();
   });
 
-  it('選角先開新局再送角色；出牌只送 instanceId', async () => {
+  it('選角先開新局再送角色；出牌送 instanceId 與目標 uid', async () => {
     client.lobbySession.mockResolvedValue(PLAYER);
     client.fetchMe.mockResolvedValue({ player: PLAYER, stats: STATS, run: null });
     client.newRun.mockResolvedValue({ player: PLAYER, stats: STATS, run: view(startState) });
@@ -107,14 +109,14 @@ describe('大廳模式', () => {
     const combat = combatState();
     client.sendAction.mockResolvedValueOnce({ player: PLAYER, stats: STATS, run: view(combat) });
     fireEvent.click(screen.getByText(/開始/));
-    await screen.findByText('當前回合:');
+    await screen.findByText('你的回合');
 
-    const card = combat.hand.find((c) => c.energy <= combat.energy);
+    const card = combat.hand.find((c) => c.target === 'enemy');
     client.sendAction.mockResolvedValueOnce({ player: PLAYER, stats: STATS, run: view(combat) });
     const cardEl = screen.getAllByText(card.name)[0];
     fireEvent.click(cardEl);
     fireEvent.click(cardEl);
-    await waitFor(() => expect(client.sendAction).toHaveBeenLastCalledWith('run-1', 'PLAY_CARD', expect.any(String)));
+    await waitFor(() => expect(client.sendAction).toHaveBeenLastCalledWith('run-1', 'PLAY_CARD', expect.any(String), combat.enemies[0].uid));
     const sentId = client.sendAction.mock.calls.at(-1)[2];
     expect(combat.hand.some((c) => c.instanceId === sentId)).toBe(true);
   });
@@ -124,7 +126,7 @@ describe('大廳模式', () => {
     client.fetchMe.mockResolvedValue({ player: PLAYER, stats: STATS, run: view(combatState()) });
     client.sendAction.mockRejectedValue(new client.LobbyApiError(409, '這局已不存在或已被取代'));
     await renderLobby();
-    await screen.findByText('當前回合:');
+    await screen.findByText('你的回合');
 
     fireEvent.click(screen.getByText('結束回合'));
     expect(await screen.findByTestId('lobby-error')).toHaveTextContent('這局已不存在或已被取代');

@@ -1,20 +1,22 @@
-import React from 'react';
-import './CombatLog.css';
+import React, { useState } from 'react';
 import { tr } from '../../i18n';
 
+/** 戰鬥紀錄：平常收起來，按鈕展開。 */
 const CombatLog = ({ log }) => {
-  if (!log || log.length === 0) {
-    return <div className="empty-log">{tr('戰鬥尚未開始', 'Combat has not started')}</div>;
-  }
-
+  const [open, setOpen] = useState(false);
   return (
     <div className="combat-log">
-      {log.map((entry) => (
-        <div key={entry.id} className="log-entry">
-          <div className="log-message">{entry.message}</div>
-          {entry.turn > 0 && <div className="log-time">{tr(`第 ${entry.turn} 回合`, `Turn ${entry.turn}`)}</div>}
-        </div>
-      ))}
+      <button type="button" className="bar-button log-button" aria-expanded={open} onClick={() => setOpen(!open)}>{tr('紀錄', 'Log')}</button>
+      {open && (
+        <ol className="log-panel">
+          {log.map((entry) => (
+            <li key={entry.id} className="log-entry">
+              {entry.turn > 0 && <span className="log-time">{tr(`第 ${entry.turn} 回合`, `Turn ${entry.turn}`)}</span>}
+              <span className="log-message">{entry.message}</span>
+            </li>
+          ))}
+        </ol>
+      )}
     </div>
   );
 };

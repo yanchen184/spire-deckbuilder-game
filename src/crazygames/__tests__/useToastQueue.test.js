@@ -38,6 +38,6 @@ describe('heroColor', () => {
     expect(heroColor({ character: 'hearthguard' })).toBe('#d9622b');
     expect(heroColor({ character: 'ashwalker' })).toBe('#5fa39a');
     expect(heroColor({ character: 'steamwright' })).toBe('#c9a227');
-    expect(heroColor({})).toBe('#8a8f94');
+    expect(heroColor({})).toBe('#8a7f70');
   });
 });

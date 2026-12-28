@@ -1,31 +1,34 @@
 import React from 'react';
 import { useGameContext } from '../../contexts/GameContext';
 import { tr } from '../../i18n';
-import { enemyName } from '../../i18n/text';
 import { Extras } from '../../contexts/ExtrasContext';
+import { foeNames } from '../run/runText';
+import { TOTAL_FLOORS } from '../../game/reducer';
 import './ResultScreen.css';
 
 const GameOverScreen = () => {
-  const { player, currentEnemy, floor, restartGame } = useGameContext();
+  const { gold, piles, enemies, floor, restartGame } = useGameContext();
+
+  const standing = enemies.filter((enemy) => enemy.currentHealth > 0);
 
   return (
     <div className="result-screen game-over">
       <h2 className="result-title">{tr('遊戲結束', 'Game Over')}</h2>
       
       <div className="result-summary">
-        <p className="result-message">{tr(`你被 ${currentEnemy.name} 擊敗了！`, `You were defeated by ${enemyName(currentEnemy)}!`)}</p>
+        <p className="result-message">{tr(`你被 ${foeNames(standing)} 擊敗了！`, `You were defeated by ${foeNames(standing)}!`)}</p>
         <div className="character-stats">
           <div className="stat-row">
             <span className="stat-label">{tr('樓層:', 'Floor:')}</span>
-            <span className="stat-value">{floor}</span>
+            <span className="stat-value">{floor} / {TOTAL_FLOORS}</span>
           </div>
           <div className="stat-row">
-            <span className="stat-label">{tr('你的生命值:', 'Your HP:')}</span>
-            <span className="stat-value">0 / {player.maxHealth}</span>
+            <span className="stat-label">{tr('金幣:', 'Gold:')}</span>
+            <span className="stat-value">{gold}</span>
           </div>
           <div className="stat-row">
-            <span className="stat-label">{tr('敵人生命值:', 'Enemy HP:')}</span>
-            <span className="stat-value">{currentEnemy.currentHealth} / {currentEnemy.maxHealth}</span>
+            <span className="stat-label">{tr('牌組:', 'Deck:')}</span>
+            <span className="stat-value">{tr(`${piles.deck} 張`, `${piles.deck} cards`)}</span>
           </div>
         </div>
       </div>

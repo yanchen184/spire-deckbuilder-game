@@ -1,323 +1,408 @@
+/* 戰鬥畫面佔滿瀏覽器剩下的高度：上方狀態列、中間舞台、下方手牌。 */
+.app:has(.combat-screen) { height: 100vh; height: 100dvh; }
+.app:has(.combat-screen) .app-footer { display: none; }
+.app:has(.combat-screen) .game-container { min-height: 0; padding-bottom: 8px; }
+
 .combat-screen {
-  flex: 1;
+  --card-w: 142px;
+  --card-h: 198px;
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
-  padding: 6px;
-  border-radius: var(--border-radius);
-  background:
-    linear-gradient(rgba(20, 15, 18, 0.35), rgba(20, 15, 18, 0.55)),
-    var(--combat-backdrop, none) center bottom / cover no-repeat,
-    #1f181a;
-}
-
-.combat-header {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 16px;
-  background-color: var(--primary-color);
-  border-radius: var(--border-radius);
-}
-
-.turn-info {
-  display: flex;
-  align-items: center;
-}
-
-.combat-header .energy-display {
-  justify-self: end;
-}
-
-.turn-label {
-  font-weight: bold;
-  margin-right: 5px;
-}
-
-.turn-value {
-  background-color: var(--secondary-color);
-  padding: 3px 8px;
-  border-radius: 4px;
-  font-weight: bold;
-}
-
-.run-info {
-  display: flex;
-  gap: 12px;
-  font-weight: bold;
+  max-width: 1280px;
+  min-height: 0;
 }
 
 .battlefield {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.player-area, .enemy-area {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  padding: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: var(--border-radius);
-  background-color: rgba(0, 0, 0, 0.3);
-  min-width: 0;
+  flex: 1 1 0;
+  min-height: 236px;
+  overflow: hidden;
+  border: 3px solid #2b1d16;
+  border-radius: 14px;
+  background:
+    radial-gradient(ellipse 26% 58% at 20% 62%, rgba(255, 205, 140, 0.42), transparent),
+    radial-gradient(ellipse 36% 60% at 68% 62%, rgba(255, 190, 120, 0.46), transparent),
+    #57402f var(--stage-backdrop) center 78% / cover;
 }
 
-.combat-footer {
-  flex: 1;
-  position: relative;
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  grid-template-rows: auto 1fr;
-  grid-template-areas:
-    'log log log'
-    'piles hand actions';
-  gap: 10px 12px;
-}
-
-.combat-footer::before {
+.battlefield::after {
   content: '';
-  grid-area: 2 / 1 / 3 / -1;
-  background-color: rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: var(--border-radius);
+  position: absolute;
+  inset: auto 0 0;
+  height: 46%;
+  background: linear-gradient(180deg, transparent, rgba(24, 14, 9, 0.62));
+  pointer-events: none;
 }
 
-.combat-footer > * {
+.stage-floor {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 36%) minmax(0, 1fr);
+  gap: 2%;
+  padding: 8px 2% 8px;
+}
+
+.enemies { display: flex; justify-content: center; gap: 1%; min-width: 0; min-height: 0; }
+
+.player-stats,
+.enemy-stats {
   position: relative;
-}
-
-.log-container {
-  grid-area: log;
-  max-height: 64px;
-  overflow-y: auto;
-  padding: 6px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background-color: rgba(0, 0, 0, 0.3);
-  border-radius: var(--border-radius);
-}
-
-.hand-container {
-  grid-area: hand;
-  align-self: center;
-  display: flex;
-  justify-content: center;
-  min-width: 0;
-  padding: 12px 0;
-}
-
-.actions-container {
-  grid-area: actions;
-  align-self: end;
-  display: flex;
-  justify-content: flex-end;
-  padding: 0 14px 14px 0;
-}
-
-.loading {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 300px;
-  font-size: 1.5rem;
-  color: var(--text-color);
-}
-
-/* 響應式設計 */
-@media (max-width: 768px) {
-  .combat-header {
-    grid-template-columns: 1fr auto;
-    padding: 8px 10px;
-  }
-
-  .combat-header .run-info {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    justify-content: center;
-  }
-}
-
-@media (max-width: 768px) {
-  .combat-screen {
-    gap: 8px;
-  }
-
-  .combat-header {
-    grid-template-columns: auto 1fr auto;
-    gap: 6px;
-    padding: 6px 8px;
-    font-size: 0.85rem;
-  }
-
-  .combat-header .run-info {
-    grid-column: auto;
-    grid-row: auto;
-    gap: 6px;
-  }
-
-  .turn-label {
-    margin-right: 2px;
-  }
-
-  .battlefield {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-
-  .enemy-area {
-    order: -1;
-  }
-
-  .player-area,
-  .enemy-area,
-  .hand-container {
-    padding: 8px;
-  }
-
-  .combat-footer {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto auto 1fr auto;
-    grid-template-areas:
-      'log'
-      'piles'
-      'hand'
-      'actions';
-    gap: 8px;
-  }
-
-  .combat-footer::before {
-    grid-area: 2 / 1 / 5 / -1;
-  }
-
-  .hand-container {
-    padding: 0 8px;
-  }
-
-  .actions-container {
-    padding: 0 8px 8px;
-  }
-
-  .log-container {
-    max-height: 44px;
-  }
-
-  .actions-container .end-turn-button {
-    flex: 1;
-  }
-}
-.piles {
-  grid-area: piles;
-  align-self: start;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 14px 0 0 14px;
-  font-size: 0.85rem;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
 }
 
-.pile {
-  padding: 4px 10px;
-  border-radius: 12px;
-  background-color: rgba(0, 0, 0, 0.35);
+.enemy-stats { flex: 1 1 0; max-width: 300px; border-radius: 12px; }
+.enemy-stats.is-boss, .enemy-stats.is-elite { max-width: 380px; }
+
+.unit-figure { position: relative; flex: 1 1 0; width: 100%; min-height: 0; }
+.unit-sprite { position: absolute; inset: 0; }
+
+.enemy-art,
+.enemy-art.portrait { width: 100%; height: 100%; background: none; border: 0; border-radius: 0; overflow: visible; box-shadow: none; }
+.enemy-art img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 0 2px rgba(255, 236, 205, 0.75)); }
+
+/* 圖檔 880×768，身體中心在 x=290；用同一點對齊血條中央。 */
+.hero-pose {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  height: 100%;
+  max-width: none;
+  aspect-ratio: 880 / 768;
+  translate: -33% 0;
+  opacity: 0;
+}
+.hero-pose.is-on { opacity: 1; }
+
+.unit-plate {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  width: min(100%, 230px);
+  min-height: 74px;
+  text-align: center;
+}
+
+.enemy-name,
+.player-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: #fff3dc;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.25;
+  text-shadow: 0 0 4px #1d100a, 0 1px 2px #1d100a;
+}
+
+.enemy-tag { flex: none; padding: 0 6px; border-radius: 4px; background: #7a4f9a; font-size: 11px; line-height: 1.5; text-shadow: none; }
+.enemy-tag.boss { background: #b8432f; }
+
+/* ---- 血條與格擋 ---- */
+.health-bar { position: relative; margin-top: 2px; }
+.health-bar-container {
+  position: relative;
+  height: 19px;
+  overflow: hidden;
+  border: 2px solid #1d120c;
+  border-radius: 7px;
+  background: #4a3529;
+}
+.health-bar-fill { position: absolute; inset: 0; background: #b8432f; transform-origin: left; transition: transform 260ms cubic-bezier(0.2, 0.8, 0.3, 1); }
+.health-bar.player .health-bar-fill { background: #4f8a4a; }
+.health-bar.player .health-bar-fill.medium { background: #b9812a; }
+.health-bar.player .health-bar-fill.low { background: #b8432f; }
+.health-bar.has-block .health-bar-container { border-color: #8fd0ee; }
+.health-bar-loss { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(45deg, #fff3dc 0 4px, #f5b942 4px 8px); }
+.health-text {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-shadow: 0 1px 2px #000, 0 0 3px #000;
+}
+.status-effect.block {
+  position: absolute;
+  left: -15px;
+  top: 50%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  translate: 0 -50%;
+}
+.status-effect.block .icon { position: absolute; inset: 0; width: 100%; height: 100%; }
+.status-effect.block .effect-value { position: relative; color: #fff; font-size: 14px; font-weight: 900; text-shadow: 0 0 3px #10222d, 0 1px 2px #10222d, 0 0 2px #10222d; }
+
+/* ---- 狀態圖示 ---- */
+.status-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 3px; min-height: 26px; margin-top: 3px; }
+.status-chips .status-effect,
+.cg-root .status-chips .status-effect {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  min-height: 24px;
+  padding: 0 5px 0 1px;
+  border-radius: 7px;
+  background: rgba(24, 14, 9, 0.78);
+  color: #fff3dc;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+.status-chips .icon { width: 22px; height: 22px; }
+
+.pressure-gauge,
+.cg-root .pressure-gauge {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  min-height: 20px;
+  margin-top: 3px;
+  padding: 0 5px;
+  background: rgba(24, 14, 9, 0.78);
+  color: #ffd98a;
+  font-size: 12px;
+  font-weight: 700;
+}
+.pressure-label { flex: none; }
+.pressure-cells { display: flex; flex: 1; gap: 2px; }
+.pressure-cell { flex: 1; height: 8px; border-radius: 2px; background: #5b4636; }
+.pressure-cell.filled { background: #f5b942; }
+
+/* ---- 意圖 ---- */
+.intent-slot { flex: none; min-height: 46px; display: flex; align-items: flex-end; justify-content: center; transition: opacity 160ms; }
+.intent-slot.is-hidden { opacity: 0; }
+.enemy-intent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2px 9px 3px;
+  border: 2px solid #2b1d16;
+  border-radius: 10px;
+  background: #f4ead6;
+  color: #2b1d16;
+  box-shadow: 0 3px 0 rgba(20, 12, 8, 0.5);
+}
+.enemy-intent.attack { background: #f8d9c4; }
+.enemy-intent.defend { background: #d5e6ee; }
+.enemy-intent.buff { background: #f8e3b0; }
+.enemy-intent.debuff { background: #e2d6ea; }
+.intent-name { font-size: 12px; font-weight: 700; line-height: 1.2; text-align: center; }
+.intent-text { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 7px; font-size: 18px; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.intent-part { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+.intent-part.debuff { font-size: 13px; }
+.intent-part .icon { width: 23px; height: 23px; }
+
+.move-banner {
+  position: absolute;
+  top: 6px;
+  z-index: 6;
+  padding: 2px 12px;
+  border: 2px solid #2b1d16;
+  border-radius: 8px;
+  background: #b8432f;
+  color: #fff3dc;
+  font-size: 15px;
+  font-weight: 800;
   white-space: nowrap;
 }
 
-.pile.exhaust {
-  color: #e67e22;
+/* ---- 選目標 ---- */
+.enemy-stats.can-target { cursor: crosshair; }
+.enemy-stats.can-target .unit-figure::before,
+.enemy-stats.is-target .unit-figure::before {
+  content: '';
+  position: absolute;
+  inset: auto 14% -4px;
+  height: 22px;
+  border: 3px dashed rgba(255, 243, 220, 0.75);
+  border-radius: 50%;
 }
-
-@media (max-width: 768px) {
-  .piles {
-    flex-direction: row;
-    justify-content: flex-start;
-    padding: 8px 8px 0;
-  }
+.enemy-stats.is-target .unit-figure::before { border: 4px solid #ffcf4a; box-shadow: 0 0 16px rgba(255, 207, 74, 0.8); }
+.enemy-stats.is-target .enemy-art img { filter: drop-shadow(0 0 7px rgba(255, 207, 74, 0.95)); }
+.target-forecast {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  z-index: 5;
+  translate: -50% 0;
+  padding: 1px 10px;
+  border: 2px solid #2b1d16;
+  border-radius: 999px;
+  background: #ffcf4a;
+  color: #2b1d16;
+  font-size: 17px;
+  font-weight: 900;
+  line-height: 1.3;
+  white-space: nowrap;
 }
+.target-forecast.kills { background: #b8432f; color: #fff3dc; }
+.battlefield.is-ready { border-color: #ffcf4a; }
 
-@media (min-width: 769px) {
-  .piles {
-    font-size: 1rem;
-  }
+.unit-sprite { transition: opacity 380ms ease-in, translate 380ms ease-in, filter 380ms; }
+.is-dead .unit-sprite { opacity: 0; translate: 0 22px; filter: grayscale(1) brightness(0.5); }
+.enemy-stats .unit-plate { transition: opacity 300ms; }
+.enemy-stats.is-dead .unit-plate { opacity: 0; }
 
-  .pile {
-    padding: 12px 16px;
-  }
+.stage-hint {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 8;
+  max-width: min(46%, 380px);
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: rgba(24, 14, 9, 0.88);
+  color: #fff3dc;
+  font-size: 14px;
+  line-height: 1.4;
+  pointer-events: none;
 }
+.stage-hint:empty { display: none; }
 
-@media (min-width: 769px) {
-  .combat-screen {
-    gap: 20px;
-  }
+/* ---- 下方：能量與牌堆、手牌、結束回合 ---- */
+.combat-footer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.footer-left { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.hand-container { min-width: 0; padding: 4px 0 2px; }
 
-  .combat-header {
-    padding: 18px 24px;
-    font-size: 1.5rem;
-  }
-
-  .turn-value {
-    padding: 4px 12px;
-  }
-
-  .battlefield {
-    gap: 18px;
-  }
-
-  .player-area,
-  .enemy-area {
-    justify-content: center;
-    padding: 19px 20px;
-  }
-
-  .log-container {
-    max-height: 72px;
-    padding: 7px 16px;
-  }
+.energy-display {
+  display: grid;
+  place-content: center;
+  width: 82px;
+  height: 82px;
+  border: 4px solid #2b1d16;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffdf8a, #f0a02e 60%, #c96a1c);
+  color: #2b1d16;
+  text-align: center;
+  line-height: 1.1;
 }
+.energy-display.is-empty { background: #6e5c4c; color: #e9dcc4; }
+.energy-text { font-size: 21px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.energy-label { font-size: 12px; font-weight: 800; }
 
-@media (min-width: 769px) {
-  .player-area .avatar-placeholder,
-  .enemy-area .avatar-placeholder {
-    width: 84px;
-    height: 84px;
-    font-size: 2.6rem;
-  }
+.piles { display: grid; gap: 4px; }
+.pile { padding: 2px 9px; border-radius: 6px; background: #3b2c22; color: #f1e6cf; font-size: 13px; font-weight: 700; white-space: nowrap; text-align: center; }
+
+.end-turn-button {
+  min-height: 60px;
+  padding: 8px 18px;
+  border: 3px solid #2b1d16;
+  background: #d9c8a6;
+  color: #2b1d16;
+  font-size: 17px;
+  font-weight: 900;
 }
+.end-turn-button:hover:not(:disabled) { background: #ecdcb9; }
+.end-turn-button.is-ready { background: #f5b942; box-shadow: 0 0 0 4px rgba(245, 185, 66, 0.35); }
 
+/* ---- 結束演出 ---- */
+.finale .hand-container, .finale .actions-container { opacity: 0.35; transition: opacity 200ms; }
+
+/* ---- 矮桌機 ---- */
 @media (min-width: 769px) and (max-height: 820px) {
-  .combat-screen {
-    gap: 8px;
-  }
+  .combat-screen { --card-w: 132px; --card-h: 178px; gap: 6px; }
+}
 
-  .combat-header {
-    padding: 6px 20px;
-    font-size: 1.25rem;
-  }
+/* ---- 矮的橫向視窗（800×450） ---- */
+@media (min-width: 600px) and (max-height: 600px) {
+  .app:has(.combat-screen) .app-header { display: none; }
+  .app:has(.combat-screen) .app-toolbar { margin-top: 4px; padding: 0 12px; }
+  .app:has(.combat-screen) .app-toolbar :is(a, button) { min-height: 28px; padding-block: 2px; font-size: 13px; }
+  .app:has(.combat-screen) .game-container { padding: 4px 10px; }
+  .combat-screen { --card-w: 112px; --card-h: 152px; gap: 4px; }
+  .battlefield { min-height: 170px; border-width: 2px; }
+  .stage-floor { padding: 3px 1% 3px; }
+  .intent-slot { min-height: 36px; }
+  .enemy-intent { padding: 0 7px 1px; }
+  .intent-name { font-size: 11px; }
+  .intent-text { font-size: 15px; }
+  .intent-part .icon { width: 18px; height: 18px; }
+  .unit-plate { min-height: 58px; width: min(100%, 180px); }
+  .enemy-name, .player-name { font-size: 13px; line-height: 1.15; }
+  .health-bar-container { height: 16px; }
+  .health-text { font-size: 12px; }
+  .status-chips { min-height: 22px; margin-top: 2px; }
+  .status-chips .status-effect, .cg-root .status-chips .status-effect { min-height: 20px; font-size: 12px; }
+  .status-chips .icon { width: 18px; height: 18px; }
+  .status-effect.block { width: 30px; height: 30px; left: -12px; }
+  .status-effect.block .effect-value { font-size: 12px; }
+  .combat-footer { gap: 6px; }
+  .footer-left { gap: 4px; }
+  .energy-display { width: 56px; height: 56px; border-width: 3px; }
+  .energy-text { font-size: 15px; }
+  .energy-label { font-size: 11px; }
+  .pile { padding: 0 7px; font-size: 12px; }
+  .end-turn-button, .cg-root .end-turn-button { min-height: 48px; padding: 4px 9px; font-size: 14px; }
+  .hand-container { padding: 0; }
+  .hand .card-header { min-height: 24px; padding: 1px 4px 1px 2px; gap: 3px; border-bottom-width: 1.5px; }
+  .hand .card-energy { width: 20px; height: 20px; font-size: 12px; border-width: 1.5px; }
+  .hand .card-name { font-size: 13px; }
+  html[lang='en'] .hand .card-name { font-size: 11.5px; }
+  .hand .card-description, html[lang='en'] .hand .card-description { min-height: 34px; padding: 3px 4px; font-size: 11px; line-height: 1.22; }
+  .hand .card-type { line-height: 1.25; }
+  .stage-hint { font-size: 12px; padding: 2px 8px; }
+}
 
-  .battlefield {
-    gap: 12px;
+/* ---- 手機直式 ---- */
+@media (max-width: 768px) and (min-height: 601px) {
+  .combat-screen { --card-h: 160px; gap: 6px; }
+  .battlefield { min-height: 262px; }
+  .stage-floor { grid-template-columns: minmax(0, 34%) minmax(0, 1fr); padding: 6px 6px 4px; gap: 4px; }
+  .enemies { gap: 3px; }
+  .unit-plate { min-height: 66px; }
+  .enemy-name, .player-name { font-size: 13px; flex-wrap: wrap; gap: 0 4px; }
+  .status-effect.block { left: -4px; }
+  .enemy-intent { padding: 1px 5px 2px; }
+  .intent-name { font-size: 11px; }
+  .intent-text { font-size: 16px; }
+  .intent-part .icon { width: 19px; height: 19px; }
+  .pressure-label { display: none; }
+  .combat-footer {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'left actions' 'hand hand';
+    gap: 6px 8px;
   }
-
-  .player-area,
-  .enemy-area {
-    padding: 10px 16px;
-  }
-
-  .player-area .avatar-placeholder,
-  .enemy-area .avatar-placeholder {
-    width: 64px;
-    height: 64px;
-    font-size: 2rem;
-  }
-
-  .log-container {
-    max-height: 44px;
-    padding: 4px 16px;
-  }
-
-  .hand-container {
-    padding: 0;
-  }
+  .footer-left { grid-area: left; flex-direction: row; justify-content: flex-start; }
+  .hand-container { grid-area: hand; padding: 2px 0; }
+  .actions-container { grid-area: actions; }
+  .energy-display { width: 54px; height: 54px; border-width: 3px; }
+  .energy-text { font-size: 15px; }
+  .energy-label { font-size: 11px; }
+  .piles { display: flex; flex-wrap: wrap; }
+  .pile { padding: 2px 6px; font-size: 12px; }
+  .end-turn-button { min-height: 50px; font-size: 16px; padding: 6px 14px; }
+  .hand .card-header { min-height: 30px; padding: 2px 4px 2px 3px; gap: 4px; }
+  .hand .card-energy { width: 22px; height: 22px; font-size: 13px; }
+  .hand .card-name { font-size: 14px; }
+  .hand .card-description { min-height: 44px; padding: 4px 5px; font-size: 12px; line-height: 1.28; }
+  html[lang='en'] .hand .card-name { font-size: 12px; }
+  html[lang='en'] .hand .card-description { font-size: 11.5px; line-height: 1.2; }
+  .hand.is-crowded { --card-h: 156px; }
+  .hand.is-crowded .card-container { display: flex; }
+  .hand.is-crowded .card { height: auto; min-height: var(--card-h); }
+  .hand.is-crowded .card-name { font-size: 12px; }
+  html[lang='en'] .hand.is-crowded .card-name { font-size: 11px; letter-spacing: -0.02em; }
+  .hand.is-crowded .card-header { padding: 2px 2px 2px 2px; gap: 2px; }
+  .hand.is-crowded .card-rarity { display: none; }
+  .hand.is-crowded .card-energy { width: 19px; height: 19px; font-size: 12px; }
+  .hand.is-crowded .card-description, html[lang='en'] .hand.is-crowded .card-description { font-size: 11px; padding: 3px; line-height: 1.2; }
+  .stage-hint { max-width: calc(100% - 16px); font-size: 13px; }
 }

@@ -1,5 +1,6 @@
 /** Enemy illustrations, 512 x 512 sprite space, transparent background. Faces sit in the upper half for square crops. */
 import { INK, P, shape, flat, circ, ell, line, tube, g, rivet, crack, spark, puff } from './kit.mjs';
+import { STAIR_ENEMIES } from './stairEnemies.mjs';
 
 export const ENEMY_SIZE = { w: 512, h: 512 };
 
@@ -139,4 +140,4 @@ export function furnace_heart() {
   return pipes + chains + crown + heart + mouth + eyes + spark(256, 70, 13) + spark(140, 100, 10) + spark(372, 100, 10) + spark(256, 500 - 12, 8);
 }
 
-export const ENEMIES = { cinder_grub, ash_cantor, shell_mite, tar_blob, bellows_warden, slag_golem, furnace_heart };
+export const ENEMIES = { cinder_grub, ash_cantor, shell_mite, tar_blob, bellows_warden, slag_golem, furnace_heart, ...STAIR_ENEMIES };

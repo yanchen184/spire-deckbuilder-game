@@ -1,19 +1,20 @@
 import React from 'react';
 import { useGameContext } from '../../contexts/GameContext';
 import { tr } from '../../i18n';
-import { charName, enemyName } from '../../i18n/text';
+import { charName } from '../../i18n/text';
 import { Extras } from '../../contexts/ExtrasContext';
+import { foeNames } from '../run/runText';
 import './ResultScreen.css';
 
 const ClearedScreen = () => {
-  const { player, currentEnemy, floor, gold, piles, reward, restartGame } = useGameContext();
+  const { player, enemies, floor, gold, piles, reward, restartGame } = useGameContext();
 
   return (
     <div className="result-screen cleared">
       <h2 className="result-title">{tr('通關！', 'Summit Reached!')}</h2>
       <p className="result-message">{tr(
-        `你擊敗了 ${currentEnemy.name}，登上第 ${floor} 層頂端。`,
-        `You defeated ${enemyName(currentEnemy)} and reached the top of floor ${floor}.`
+        `你擊敗了 ${foeNames(enemies)}，登上第 ${floor} 層頂端。`,
+        `You defeated ${foeNames(enemies)} and reached the top of floor ${floor}.`
       )}</p>
 
       <div className="character-stats">

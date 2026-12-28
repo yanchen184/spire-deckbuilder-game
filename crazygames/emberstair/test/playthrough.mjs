@@ -18,7 +18,7 @@ if (!profile) throw new Error(`usage: playthrough.mjs <${Object.keys(PROFILES).j
 const SLUG = 'emberstair';
 const OUT = path.resolve('crazygames', SLUG, 'test', 'playthrough');
 fs.mkdirSync(OUT, { recursive: true });
-const MAX_STEPS = 400;
+const MAX_STEPS = 900;
 
 const zip = unzipToTemp(path.resolve('crazygames', SLUG, `${SLUG}-crazygames.zip`));
 const server = await serve(zip.dir);
@@ -36,12 +36,8 @@ page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
 
 const press = async (locator) => (profile.touch ? locator.tap() : locator.click());
 const playCard = async (locator) => {
-  if (profile.touch) {
-    await locator.tap();
-    await locator.tap();
-  } else {
-    await locator.dblclick();
-  }
+  await press(locator);
+  await press(locator);
 };
 const adShowing = () =>
   page.evaluate(() => {
@@ -55,9 +51,11 @@ await page.goto(server.url);
 await page.locator('.cg-primary').waitFor({ timeout: 20000 });
 await shot('01-home');
 await press(page.locator('.cg-primary'));
+await press(page.locator('.map-node.is-open').first());
 await press(page.getByRole('button', { name: 'Skip' }));
 
 const floors = new Set();
+const screens = new Set();
 let outcome = 'unfinished';
 let shotCombat = false;
 for (let step = 0; step < MAX_STEPS; step += 1) {
@@ -90,10 +88,31 @@ for (let step = 0; step < MAX_STEPS; step += 1) {
     await press(page.locator('.result-screen.rest .continue-button'));
     continue;
   }
-  const floor = await page.locator('.cg-root').innerText().then((t) => t.match(/Floor (\d+) \/ 11/)?.[1]).catch(() => null);
+  if (await has('.map-screen')) {
+    const steps = ['shop', 'event', 'rest', 'combat', 'elite', 'boss'].map((type) => page.locator(`.map-node.is-open.type-${type}`).first());
+    for (const step of steps) if (await step.count()) { await press(step); break; }
+    continue;
+  }
+  if (await has('.shop-screen')) {
+    screens.add('shop');
+    const affordable = page.locator('.price-tag:not([disabled]):not([aria-disabled="true"])').first();
+    if ((await affordable.count()) && !(await has('.deck-view'))) await press(affordable);
+    await page.waitForTimeout(250);
+    if (await has('.deck-view')) await press(page.locator('.is-pickable').first());
+    await shot('05-shop');
+    await press(page.locator('.leave-shop'));
+    continue;
+  }
+  if (await has('.event-screen')) {
+    screens.add('event');
+    const choice = page.locator('.story-choice:not([disabled])').first();
+    await press((await choice.count()) ? choice : page.locator('.continue-button'));
+    continue;
+  }
+  const floor = await page.locator('.cg-root').innerText().then((t) => t.match(/Floor (\d+) \/ 21/)?.[1]).catch(() => null);
   if (floor) floors.add(Number(floor));
   if (!shotCombat && floor) { await shot('02-combat'); shotCombat = true; }
-  const card = page.locator('.hand .card:not(.disabled), .player-hand .card:not(.disabled)').last();
+  const card = page.locator('.hand .card:not(.disabled)').last();
   if (await card.count()) {
     await playCard(card);
     continue;
@@ -101,11 +120,11 @@ for (let step = 0; step < MAX_STEPS; step += 1) {
   const endTurn = page.locator('.end-turn-button:not([disabled])');
   if (await endTurn.count()) {
     await press(endTurn);
-    await page.waitForTimeout(1200);
+    await page.waitForTimeout(900);
   }
 }
 await shot('04-end');
-const result = { browser: name, outcome, floorsSeen: [...floors].sort((a, b) => a - b), sdkEvents: [...new Set(sdkEvents)], errors };
+const result = { browser: name, outcome, screens: [...screens], floorsSeen: [...floors].sort((a, b) => a - b), sdkEvents: [...new Set(sdkEvents)], errors };
 fs.writeFileSync(path.join(OUT, `${name}.json`), `${JSON.stringify(result, null, 2)}\n`);
 console.log(JSON.stringify(result));
 await browser.close();
