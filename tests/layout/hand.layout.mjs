@@ -20,7 +20,7 @@ const measure = (controls) => {
     const box = card.getBoundingClientRect();
     const description = card.querySelector('.card-description').getBoundingClientRect();
     const name = card.querySelector('.card-name');
-    return description.bottom > box.bottom + 0.5 || name.scrollWidth > name.clientWidth + 1;
+    return description.bottom > box.bottom + 0.5 || card.scrollHeight > card.clientHeight + 1 || name.scrollWidth > name.clientWidth + 1;
   }).map((card) => card.querySelector('.card-name').textContent);
   const verticalName = [...document.querySelectorAll('.player-name, .enemy-name')]
     .filter((el) => el.getBoundingClientRect().height > parseFloat(getComputedStyle(el).fontSize) * 2.6)
@@ -38,7 +38,9 @@ for (const character of CHARACTERS) {
     await page.goto('/#local');
     await page.getByText(character, { exact: true }).click();
     await page.getByText('開始冒險').click();
+    await page.locator('.map-node.is-open').first().click();
     await expect(page.locator('.hand .card').first()).toBeVisible();
+    await page.mouse.move(1, 1);
     await page.waitForTimeout(600);
 
     const layout = await page.evaluate(measure, CONTROLS);

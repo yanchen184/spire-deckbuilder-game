@@ -3,14 +3,17 @@ import { describe, it } from 'node:test';
 import { COMBAT_LOG_LIMIT, EMPTY_STATS, RunError, applyAction, newRun, recordTransition, runView } from '../src/run.js';
 import { REST_HEAL_RATIO } from '../../src/game/reducer.js';
 import { BANKED_ENERGY_CAP } from '../../src/game/rules.js';
-import { nextCombatAction } from './autoplay.js';
+import { firstNode, nextCombatAction } from './autoplay.js';
 
 
-const started = (characterId = 'hearthguard', seed = 42) => {
+const onMap = (characterId = 'hearthguard', seed = 42) => {
   let result = { run: newRun({ id: 'run-1', now: 0, seed }), stats: { ...EMPTY_STATS } };
   result = applyAction(result.run, result.stats, { type: 'SELECT_CHARACTER', payload: characterId });
   return applyAction(result.run, result.stats, { type: 'START_GAME' });
 };
+
+const enter = ({ run, stats }) => applyAction(run, stats, { type: 'ENTER_NODE', payload: firstNode(run.state) });
+const started = (characterId, seed) => enter(onMap(characterId, seed));
 
 const rejected = (fn, status, message) => assert.throws(fn, (error) => error instanceof RunError && error.status === status && error.message === message);
 
@@ -78,8 +81,9 @@ describe('一局的流程', () => {
     assert.equal(picked.run.state.deck.length, won.run.state.deck.length + 1);
     rejected(() => applyAction(picked.run, picked.stats, { type: 'CHOOSE_REWARD_CARD', payload: choice }), 400, '這個動作現在不能做');
 
-    const next = applyAction(picked.run, picked.stats, { type: 'CONTINUE_ADVENTURE' });
-    assert.equal(next.run.state.gameState, 'combat');
+    const map = applyAction(picked.run, picked.stats, { type: 'CONTINUE_ADVENTURE' });
+    assert.equal(map.run.state.gameState, 'map');
+    const next = enter(map);
     assert.equal(next.run.state.floor, 2);
     assert.equal(next.stats.bestFloor, 2);
   });
@@ -89,7 +93,7 @@ describe('一局的流程', () => {
     const state = {
       ...run.state,
       player: { ...run.state.player, currentHealth: 1, block: 0 },
-      currentEnemy: { ...run.state.currentEnemy, intent: { id: 'test_hit', damage: 10 } },
+      enemies: [{ ...run.state.enemies[0], intent: { id: 'test_hit', damage: 10 } }],
     };
     const dead = applyAction({ ...run, state }, stats, { type: 'END_TURN' });
     assert.equal(dead.run.state.gameState, 'game_over');
@@ -112,14 +116,57 @@ describe('種子與營火', () => {
     assert.notDeepEqual(started('ashwalker', 7).run.state.hand.map((c) => c.id), started('ashwalker', 8).run.state.hand.map((c) => c.id).concat('x'));
   });
 
-  it('營火只能在營火畫面休息；休息回復最大生命 35% 並進下一層', () => {
+  it('營火只能在營火畫面休息；休息回復最大生命 35% 並回到地圖', () => {
     const { run, stats } = started();
     rejected(() => applyAction(run, stats, { type: 'REST' }), 400, '這個動作現在不能做');
-    const atRest = { ...run, state: { ...run.state, gameState: 'rest', floor: 7, player: { ...run.state.player, currentHealth: 30 } } };
+    const atRest = { ...run, state: { ...run.state, gameState: 'rest', player: { ...run.state.player, currentHealth: 30 } } };
     const rested = applyAction(atRest, stats, { type: 'REST' });
     assert.equal(rested.run.state.player.currentHealth, 30 + Math.floor(run.state.player.maxHealth * REST_HEAL_RATIO));
-    assert.equal(rested.run.state.floor, 8);
-    assert.equal(rested.run.state.gameState, 'combat');
+    assert.equal(rested.run.state.gameState, 'map');
+  });
+});
+
+describe('商店、藥水與目標', () => {
+  const shopItem = { kind: 'card', id: 'forge_wall', listPrice: 50, price: 25, sale: true, sold: false };
+  const inShop = (gold) => {
+    const { run, stats } = started();
+    return { run: { ...run, state: { ...run.state, gameState: 'shop', gold, shop: { items: [shopItem], removed: false } } }, stats };
+  };
+
+  it('買卡由服務端扣金幣；買不起、已售出、格號不合法都拒絕', () => {
+    const { run, stats } = inShop(30);
+    const bought = applyAction(run, stats, { type: 'BUY_ITEM', payload: 0 });
+    assert.equal(bought.run.state.gold, 5);
+    assert.equal(bought.run.state.deck.length, run.state.deck.length + 1);
+    rejected(() => applyAction(bought.run, stats, { type: 'BUY_ITEM', payload: 0 }), 400, '這個動作現在不能做');
+    rejected(() => applyAction(run, stats, { type: 'BUY_ITEM', payload: '0' }), 400, '這個動作現在不能做');
+    const poor = inShop(3);
+    rejected(() => applyAction(poor.run, stats, { type: 'BUY_ITEM', payload: 0 }), 400, '這個動作現在不能做');
+  });
+
+  it('出牌可指定目標；目標不在場上時拒絕', () => {
+    const { run, stats } = started();
+    const strike = run.state.hand.find((c) => c.id === 'ember_strike');
+    const second = { ...run.state.enemies[0], uid: 'e2' };
+    const pair = { ...run, state: { ...run.state, enemies: [run.state.enemies[0], second] } };
+    const hit = applyAction(pair, stats, { type: 'PLAY_CARD', payload: strike.instanceId, targetId: 'e2' });
+    assert.equal(hit.run.state.enemies[0].currentHealth, second.currentHealth);
+    assert.ok(hit.run.state.enemies[1].currentHealth < second.currentHealth);
+    rejected(() => applyAction(pair, stats, { type: 'PLAY_CARD', payload: strike.instanceId, targetId: 'e9' }), 400, '這個動作現在不能做');
+    rejected(() => applyAction(pair, stats, { type: 'PLAY_CARD', payload: strike.instanceId, targetId: { x: 1 } }), 400, '這個動作現在不能做');
+  });
+
+  it('不能走到地圖上沒有連線的節點', () => {
+    const { run, stats } = onMap();
+    rejected(() => applyAction(run, stats, { type: 'ENTER_NODE', payload: '1-7-0' }), 400, '這個動作現在不能做');
+  });
+
+  it('結束回合的 fx 依序包含玩家回合結束與敵人行動的事件', () => {
+    const { run, stats } = started('steamwright');
+    const { fx } = applyAction(run, stats, { type: 'END_TURN' }).run.state;
+    assert.equal(fx.phase, 'enemy');
+    const types = fx.events.map((event) => event.type);
+    assert.ok(types.indexOf('block') >= 0 && types.indexOf('block') < types.indexOf('act'));
   });
 });
 
@@ -137,11 +184,11 @@ describe('recordTransition', () => {
 });
 
 describe('runView', () => {
-  it('牌堆只給張數，不透露抽牌順序', () => {
+  it('牌組給內容，抽牌堆只給張數，不透露抽牌順序', () => {
     const { run } = started();
     const view = runView(run);
     assert.equal(view.drawPile, undefined);
-    assert.equal(view.deck, undefined);
+    assert.equal(view.deck.length, 9);
     assert.deepEqual(view.piles, { deck: 9, draw: run.state.drawPile.length, discard: 0, exhaust: 0 });
     assert.equal(view.seed, undefined);
     assert.equal(view.rng, undefined);

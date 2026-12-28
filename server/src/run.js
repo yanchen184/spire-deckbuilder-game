@@ -17,6 +17,7 @@ export class RunError extends Error {
 }
 
 const isId = (value) => typeof value === 'string' && value.length > 0 && value.length <= 64;
+const isTarget = (value) => value === undefined || value === null || isId(value);
 
 /** seed 決定這局的抽牌、敵人與獎勵；只存在服務端，不回給前端。 */
 export const newRun = ({ id, now, seed = randomSeed() }) => ({ id, startedAt: now, seed, state: initialState });
@@ -26,13 +27,17 @@ const inCombat = (state) => state.gameState === GAME_STATE.COMBAT;
 function endTurn(state) {
   let next = gameReducer(state, { type: ACTION_TYPES.END_TURN });
   if (next === state) return state;
-  if (inCombat(next) && !next.isPlayerTurn) next = gameReducer(next, { type: ACTION_TYPES.ENEMY_ACTION });
+  const ended = next.fx;
+  if (inCombat(next) && !next.isPlayerTurn) {
+    next = gameReducer(next, { type: ACTION_TYPES.ENEMY_ACTION });
+    next = { ...next, fx: { ...next.fx, before: ended.before, events: [...ended.events, ...next.fx.events] } };
+  }
   if (inCombat(next) && !next.isPlayerTurn) next = gameReducer(next, { type: ACTION_TYPES.START_PLAYER_TURN });
   return next;
 }
 
-/** 依玩家送來的 { type, payload } 算出下一個狀態；動作在目前狀態不成立時回傳原狀態。 */
-function reduce(run, { type, payload }) {
+/** 依玩家送來的 { type, payload, targetId } 算出下一個狀態；動作在目前狀態不成立時回傳原狀態。 */
+function reduce(run, { type, payload, targetId }) {
   const { state } = run;
   switch (type) {
     case ACTION_TYPES.SELECT_CHARACTER:
@@ -44,14 +49,22 @@ function reduce(run, { type, payload }) {
     case ACTION_TYPES.PLAY_CARD: {
       // 只接受手牌裡的卡，卡片內容以服務端的手牌為準
       const card = isId(payload) ? state.hand.find((c) => c.instanceId === payload) : undefined;
-      return card ? gameReducer(state, { type, payload: card }) : state;
+      return card && isTarget(targetId) ? gameReducer(state, { type, payload: card, targetId }) : state;
     }
+    case ACTION_TYPES.USE_POTION:
+      return isTarget(targetId) ? gameReducer(state, { type, payload, targetId }) : state;
+    case ACTION_TYPES.BUY_ITEM:
+      return gameReducer(state, { type, payload });
     case ACTION_TYPES.END_TURN:
       return endTurn(state);
+    case ACTION_TYPES.ENTER_NODE:
+    case ACTION_TYPES.REMOVE_CARD:
+    case ACTION_TYPES.EVENT_CHOICE:
     case ACTION_TYPES.CHOOSE_REWARD_CARD:
       return isId(payload) ? gameReducer(state, { type, payload }) : state;
     case ACTION_TYPES.CONTINUE_ADVENTURE:
     case ACTION_TYPES.REST:
+    case ACTION_TYPES.TEMPER:
       return gameReducer(state, { type });
     default:
       throw new RunError(400, '不支援的動作');
@@ -64,7 +77,7 @@ const trimLog = (state) =>
 /** 一局開始、勝場、陣亡與最高樓層，依狀態轉換記入戰績。 */
 export function recordTransition(stats, before, after) {
   let next = stats;
-  if (before.gameState === GAME_STATE.START && inCombat(after)) next = { ...next, runs: next.runs + 1 };
+  if (before.gameState === GAME_STATE.START && after.gameState === GAME_STATE.MAP) next = { ...next, runs: next.runs + 1 };
   if (inCombat(before) && (after.gameState === GAME_STATE.VICTORY || after.gameState === GAME_STATE.CLEARED)) {
     next = { ...next, combatsWon: next.combatsWon + 1 };
   }
@@ -89,15 +102,15 @@ export function applyAction(run, stats, action) {
 }
 
 /**
- * 回給前端的局面。牌堆只給張數，不給順序；亂數種子與狀態不外送，避免推算下一張牌與敵人意圖。
+ * 回給前端的局面。牌組給內容（商店刪卡要選），抽牌堆與棄牌堆只給張數；亂數種子與狀態不外送，避免推算下一張牌與敵人意圖。
  */
 export function runView(run) {
   if (!run) return null;
-  const { deck, drawPile, discardPile, exhaustPile = [], seed, rng, ...visible } = run.state;
+  const { drawPile, discardPile, exhaustPile = [], seed, rng, ...visible } = run.state;
   return {
     id: run.id,
     startedAt: run.startedAt,
     ...visible,
-    piles: pileCounts({ deck, drawPile, discardPile, exhaustPile }),
+    piles: pileCounts({ deck: visible.deck, drawPile, discardPile, exhaustPile }),
   };
 }

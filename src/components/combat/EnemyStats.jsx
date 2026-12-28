@@ -1,105 +1,54 @@
 import React from 'react';
 import HealthBar from './HealthBar';
-import { enemyAttackDamage } from '../../game/rules';
-import { intentKinds } from '../../game/enemyMoves';
+import Intent from './Intent';
+import StatusChips from './StatusChips';
+import FloatingNumbers from './fx/FloatingNumbers';
+import Portrait from '../art/Portrait';
+import { MOVES } from '../../game/enemyMoves';
 import { tr } from '../../i18n';
 import { enemyName, moveName } from '../../i18n/text';
-import Portrait from '../art/Portrait';
-import './EnemyStats.css';
 
-const DEBUFFS = [
-  { key: 'vulnerable', icon: '💔', label: ['龜裂', 'Cracked'] },
-  { key: 'weak', icon: '🌫️', label: ['悶熄', 'Smothered'] },
-  { key: 'burn', icon: '🔥', label: ['灼燒', 'Burn'] }
-];
+const TAG = { elite: ['精英', 'ELITE'], boss: ['首領', 'BOSS'] };
+const TINT = { easy: '#8a5a3c', elite: '#7a4f9a', boss: '#b8432f' };
 
-const INTENT = {
-  attack: { icon: '⚔️', label: ['攻擊', 'Attack'] },
-  defend: { icon: '🛡️', label: ['防禦', 'Defend'] },
-  buff: { icon: '💪', label: ['強化', 'Buff'] },
-  debuff: { icon: '🌀', label: ['施加減益', 'Debuff'] }
-};
+const Forecast = ({ forecast }) => (
+  <span className={`target-forecast${forecast.kills ? ' kills' : ''}`}>
+    {forecast.kills ? tr('擊倒', 'KO') : `-${forecast.loss}`}
+  </span>
+);
 
-const label = ([zh, en]) => tr(zh, en);
-
-const EnemyStats = ({ enemy, player }) => {
-  if (!enemy) return null;
-
-  const renderIntent = () => {
-    const kinds = intentKinds(enemy.intent);
-    if (kinds.length === 0) return null;
-    const damage = enemyAttackDamage(enemy, player);
-    const hits = enemy.intent.hits ?? 1;
-    const parts = kinds.map((kind) => {
-      if (kind === 'attack') return `${INTENT[kind].icon} ${damage}${hits > 1 ? `×${hits}` : ''}`;
-      if (kind === 'defend') return `${INTENT[kind].icon} ${enemy.intent.block}`;
-      return `${INTENT[kind].icon} ${label(INTENT[kind].label)}`;
-    });
-    const summary = kinds.includes('attack')
-      ? tr(`將造成 ${damage * hits} 點傷害`, `Will deal ${damage * hits} damage`)
-      : label(INTENT[kinds[0]].label);
-    const intentName = moveName(enemy, enemy.intent);
-
-    return (
-      <div className={`enemy-intent ${kinds[0]}`} title={tr(`意圖：${intentName}（${summary}）`, `Intent: ${intentName} (${summary})`)}>
-        <div className="intent-name">{intentName}</div>
-        <div className="intent-text">{parts.join('  ')}</div>
-      </div>
-    );
-  };
-
+/** 右側的一隻怪物。targeting 時整塊可以點；forecast 是選中的牌打上去的預估結果。 */
+const EnemyStats = ({ enemy, player, nodeRef, floats, onInfo, onPick, targeting, targeted, forecast, acting, hideIntent }) => {
+  const dead = enemy.currentHealth <= 0;
+  const name = enemyName(enemy);
+  const move = acting ? MOVES[enemy.id]?.[acting] : null;
+  const classes = ['enemy-stats', `is-${enemy.difficulty}`, dead && 'is-dead', targeting && !dead && 'can-target', targeted && !dead && 'is-target'];
   return (
-    <div className="enemy-stats">
-      <div className="enemy-info">
-        <div className="enemy-avatar">
-          <Portrait
-            kind="enemies"
-            id={enemy.id}
-            label={enemyName(enemy)}
-            color={enemy.difficulty === 'easy' ? '#3498db' : enemy.difficulty === 'elite' ? '#9b59b6' : '#e74c3c'}
-            className="avatar-placeholder"
-          />
-        </div>
-        
-        <div className="enemy-details">
-          <div className="enemy-name-container">
-            <h3 className="enemy-name">{enemyName(enemy)}</h3>
-            {enemy.difficulty === 'elite' && <span className="enemy-tag elite">{tr('精英', 'ELITE')}</span>}
-            {enemy.difficulty === 'boss' && <span className="enemy-tag boss">BOSS</span>}
-          </div>
-          <HealthBar 
-            currentHealth={enemy.currentHealth} 
-            maxHealth={enemy.maxHealth} 
-            entity="enemy"
-          />
-        </div>
+    <div
+      className={classes.filter(Boolean).join(' ')}
+      data-uid={enemy.uid}
+      data-enemy={enemy.id}
+      aria-hidden={dead || undefined}
+      onClick={dead ? undefined : () => onPick(enemy.uid)}
+    >
+      <div className={`intent-slot${hideIntent || dead ? ' is-hidden' : ''}`}>
+        <Intent enemy={enemy} player={player} />
       </div>
-      
-      <div className="enemy-status">
-        {renderIntent()}
-        
-        {enemy.block > 0 && (
-          <div className="status-effect block">
-            <div className="effect-icon">🛡️</div>
-            <span className="effect-value">{enemy.block}</span>
-          </div>
-        )}
-        
-        {enemy.strength > 0 && (
-          <div className="status-effect strength" title={`${tr('熱度', 'Heat')} ${enemy.strength}`}>
-            <div className="effect-icon">💪</div>
-            <span className="effect-label">{tr('熱度', 'Heat')}</span>
-            <span className="effect-value">{enemy.strength}</span>
-          </div>
-        )}
-
-        {DEBUFFS.filter(({ key }) => enemy[key] > 0).map(({ key, icon, label: names }) => (
-          <div key={key} className={`status-effect ${key}`} title={tr(`${names[0]} ${enemy[key]} 層`, `${names[1]} ${enemy[key]}`)}>
-            <div className="effect-icon">{icon}</div>
-            <span className="effect-label">{label(names)}</span>
-            <span className="effect-value">{enemy[key]}</span>
-          </div>
-        ))}
+      {move && !dead && <span className="move-banner">{moveName(enemy, move)}</span>}
+      <div className="unit-figure">
+        <div className="unit-sprite" ref={nodeRef}>
+          <Portrait kind="enemies" id={enemy.id} label={name} color={TINT[enemy.difficulty]} className="enemy-art" />
+        </div>
+        <FloatingNumbers floats={floats} unit={enemy.uid} />
+        {targeted && !dead && forecast && <Forecast forecast={forecast} />}
+      </div>
+      <div className="unit-plate">
+        <h3 className="enemy-name">
+          {name}
+          {TAG[enemy.difficulty] && <span className={`enemy-tag ${enemy.difficulty}`}>{tr(...TAG[enemy.difficulty])}</span>}
+        </h3>
+        <HealthBar currentHealth={enemy.currentHealth} maxHealth={enemy.maxHealth} block={enemy.block} entity="enemy" preview={targeted && forecast ? forecast.loss : 0} />
+        <StatusChips unit={enemy} onInfo={onInfo} />
       </div>
     </div>
   );

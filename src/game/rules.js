@@ -2,6 +2,10 @@
 export const VULNERABLE_MULTIPLIER = 1.4;
 export const WEAK_MULTIPLIER = 0.7;
 export const HAND_SIZE = 5;
+/** 手牌上限；滿了就不再抽。 */
+export const HAND_LIMIT = 10;
+/** 每回合靠卡牌、遺物與能力額外抽牌的上限，保證一回合能打的牌有限。 */
+export const EXTRA_DRAW_LIMIT = 10;
 export const MAX_ENERGY = 3;
 /** 回合結束時最多保留幾點沒用完的能量到下回合（餘燼）。 */
 export const BANKED_ENERGY_CAP = 1;

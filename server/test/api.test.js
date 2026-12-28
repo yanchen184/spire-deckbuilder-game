@@ -3,7 +3,7 @@ import { describe, it, mock } from 'node:test';
 import { createApp, handleAccountRequest } from '../src/api.js';
 import { createLobbyVerifier } from '../src/lobbyTicket.js';
 import worker, { PlayerStore, decodeAccount, encodeAccount, forwardToPlayer } from '../src/worker.js';
-import { nextCombatAction } from './autoplay.js';
+import { firstNode, nextCombatAction } from './autoplay.js';
 import { ISSUER, claims, createSigner } from './tickets.js';
 
 const GAME_ORIGIN = 'http://localhost:3175';
@@ -51,7 +51,8 @@ async function startRun(app, ticket, characterId = 'hearthguard') {
   const { body } = await post(app, '/api/runs', ticket, {});
   const runId = body.run.id;
   await act(app, ticket, runId, 'SELECT_CHARACTER', characterId);
-  return (await act(app, ticket, runId, 'START_GAME')).body;
+  const map = (await act(app, ticket, runId, 'START_GAME')).body;
+  return (await act(app, ticket, runId, 'ENTER_NODE', firstNode(map.run))).body;
 }
 
 describe('API 身分', () => {
@@ -156,7 +157,8 @@ describe('API 對局', () => {
 
     const picked = await act(app, ticket, body.run.id, 'CHOOSE_REWARD_CARD', body.run.reward.cardChoices[0]);
     assert.equal(picked.body.run.piles.deck, 10);
-    const next = await act(app, ticket, body.run.id, 'CONTINUE_ADVENTURE');
+    const map = await act(app, ticket, body.run.id, 'CONTINUE_ADVENTURE');
+    const next = await act(app, ticket, body.run.id, 'ENTER_NODE', firstNode(map.body.run));
     assert.equal(next.body.run.floor, 2);
     assert.equal(next.body.stats.bestFloor, 2);
   });
@@ -211,15 +213,15 @@ describe('API 舊存檔', () => {
           ...state,
           player: { ...state.player, name: '舊角色' },
           hand: state.hand.map(renamed),
-          currentEnemy: { ...state.currentEnemy, name: '舊敵人', intent: { ...state.currentEnemy.intent, name: '舊招式' } },
+          enemies: [{ ...state.enemies[0], name: '舊敵人', intent: { ...state.enemies[0].intent, name: '舊招式' } }],
         },
       },
     });
 
     const { body } = await call(app, '/api/me', { ticket });
     assert.equal(body.run.player.name, '爐心騎士');
-    assert.equal(body.run.currentEnemy.name, state.currentEnemy.name);
-    assert.equal(body.run.currentEnemy.intent.name, state.currentEnemy.intent.name);
+    assert.equal(body.run.enemies[0].name, state.enemies[0].name);
+    assert.equal(body.run.enemies[0].intent.name, state.enemies[0].intent.name);
     assert.deepEqual(body.run.hand, state.hand);
   });
 });

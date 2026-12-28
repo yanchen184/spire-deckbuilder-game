@@ -54,8 +54,11 @@ async function call(path, { method = 'GET', body } = {}) {
 
 export const fetchMe = () => call('/api/me');
 export const newRun = () => call('/api/runs', { method: 'POST', body: {} });
-export const sendAction = (runId, type, payload) =>
-  call('/api/runs/current/actions', { method: 'POST', body: payload === undefined ? { runId, type } : { runId, type, payload } });
+export const sendAction = (runId, type, payload, targetId) =>
+  call('/api/runs/current/actions', {
+    method: 'POST',
+    body: { runId, type, ...(payload !== undefined && { payload }), ...(targetId !== undefined && { targetId }) },
+  });
 
 export function describeError(error) {
   if (error instanceof LobbyApiError) return error.message;

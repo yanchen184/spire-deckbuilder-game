@@ -73,8 +73,8 @@ export async function handleAccountRequest(account, request, storage, { now = ()
       await readBody(request);
       next = { ...record, run: newRun({ id: newId(), now: now(), seed: newSeed() }) };
     } else if (route === 'POST /api/runs/current/actions') {
-      const { runId, type, payload } = await readBody(request);
-      const result = applyAction(requireCurrent(record, runId), record.stats, { type, payload });
+      const { runId, type, payload, targetId } = await readBody(request);
+      const result = applyAction(requireCurrent(record, runId), record.stats, { type, payload, targetId });
       next = { ...record, ...result };
     } else {
       return errorResponse(404, '找不到這個 API');

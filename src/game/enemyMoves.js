@@ -4,6 +4,7 @@ import { enemyName } from '../i18n/text.js';
 /**
  * 敵人招式。每個招式是一個意圖物件，欄位只描述效果：
  * damage×hits、block、strength（熱度）、weak / vulnerable（給玩家的悶熄 / 龜裂）、
+ * allyBlock / allyStrength（所有敵人都獲得）、
  * playerStrength / playerDexterity（玩家熱度 / 沉著增減）、soot（塞進玩家棄牌堆的煤灰張數）。
  */
 export const MOVES = {
@@ -43,6 +44,38 @@ export const MOVES = {
     meltdown_slam: { id: 'meltdown_slam', name: '熔毀重擊', damage: 16 },
     slag_wave: { id: 'slag_wave', name: '熔渣浪', damage: 6, hits: 3 },
     vent: { id: 'vent', name: '洩爐', vulnerable: 2, block: 10 }
+  },
+  coal_bat: {
+    swoop: { id: 'swoop', name: '俯衝', damage: 5 },
+    screech: { id: 'screech', name: '尖嘯', weak: 1 },
+    flurry: { id: 'flurry', name: '亂翅', damage: 2, hits: 3 }
+  },
+  rust_hound: {
+    bite: { id: 'bite', name: '鏽牙', damage: 9 },
+    rend: { id: 'rend', name: '撕甲', damage: 5, vulnerable: 1 },
+    lunge: { id: 'lunge', name: '連撲', damage: 4, hits: 2 }
+  },
+  lantern_wisp: {
+    stoke: { id: 'stoke', name: '添火', allyStrength: 1 },
+    flare: { id: 'flare', name: '燈焰', damage: 6 },
+    shroud: { id: 'shroud', name: '光幕', allyBlock: 5 }
+  },
+  kiln_knight: {
+    raise: { id: 'raise', name: '舉盾', block: 11 },
+    cleave: { id: 'cleave', name: '重劈', damage: 15 },
+    bash: { id: 'bash', name: '盾擊', damage: 8, block: 6 }
+  },
+  flue_keeper: {
+    press: { id: 'press', name: '煙壓', damage: 10, weak: 1 },
+    twin: { id: 'twin', name: '雙煙柱', damage: 6, hits: 2 },
+    inhale: { id: 'inhale', name: '深吸氣', block: 12, strength: 2 },
+    damper: { id: 'damper', name: '重閘門', damage: 17 }
+  },
+  bell_colossus: {
+    toll: { id: 'toll', name: '報時', damage: 9, vulnerable: 1 },
+    swing: { id: 'swing', name: '擺錘', damage: 7, hits: 2 },
+    hum: { id: 'hum', name: '共鳴', allyBlock: 9, strength: 2 },
+    peal: { id: 'peal', name: '巨響', damage: 19 }
   }
 };
 
@@ -57,6 +90,10 @@ export const FURNACE_MELTDOWN_BLOCK = 15;
 const CYCLES = {
   ash_cantor: ['hymn', 'staff', 'chorus'],
   slag_golem: ['fist', 'cool', 'fist', 'spray'],
+  lantern_wisp: ['stoke', 'flare', 'shroud'],
+  kiln_knight: ['bash', 'raise', 'cleave'],
+  flue_keeper: ['press', 'twin', 'inhale', 'damper'],
+  bell_colossus: ['toll', 'swing', 'hum', 'peal'],
   furnace_heart: ['clamp', 'bank_fire', 'cinder_rain'],
   furnace_heart_meltdown: ['meltdown_slam', 'slag_wave', 'vent']
 };
@@ -81,6 +118,8 @@ const chooseMove = {
   cinder_grub: (enemy, rng) => weightedNoRepeat(enemy, rng, { gnaw: 40, ram: 35, harden: 25 }),
   shell_mite: (enemy, rng) => (lastMove(enemy) !== 'molt' && rng.chance(0.25) ? 'molt' : 'pinch'),
   tar_blob: (enemy, rng) => weightedNoRepeat(enemy, rng, { spit: 35, slam: 40, gum: 25 }),
+  coal_bat: (enemy, rng) => weightedNoRepeat(enemy, rng, { swoop: 45, screech: 25, flurry: 30 }),
+  rust_hound: (enemy, rng) => weightedNoRepeat(enemy, rng, { bite: 40, rend: 30, lunge: 30 }),
   bellows_warden: (enemy, rng) => (enemy.moveHistory.length === 0
     ? 'coal_toss'
     : weightedNoRepeat(enemy, rng, { blast: 50, coal_toss: 30, bank_coals: 20 }))
@@ -101,9 +140,9 @@ const intentFor = (enemy, moveId) => {
 /** 依招式歷史或循環挑下一招，回傳帶著新意圖的敵人。 */
 export const rollIntent = (enemy, rng) => ({ ...enemy, intent: intentFor(enemy, nextMoveId(enemy, rng)) });
 
-/** 戰鬥開始時建立敵人：生命值在區間內擲骰，各敵人的開場狀態一併設好。 */
-export const spawnEnemy = (data, rng) => {
-  const hp = rng.int(data.hp[0], data.hp[1]);
+/** 戰鬥開始時建立敵人：生命值在區間內擲骰再乘上這一段的倍率，各敵人的開場狀態一併設好。 */
+export const spawnEnemy = (data, rng, scaling = { hp: 1, heat: 0 }) => {
+  const hp = Math.round(rng.int(data.hp[0], data.hp[1]) * scaling.hp);
   const base = {
     id: data.id,
     name: data.name,
@@ -112,7 +151,7 @@ export const spawnEnemy = (data, rng) => {
     maxHealth: hp,
     currentHealth: hp,
     block: 0,
-    strength: 0,
+    strength: scaling.heat,
     vulnerable: 0,
     weak: 0,
     burn: 0,
@@ -177,8 +216,8 @@ export const intentKinds = (intent) => {
   if (!intent) return [];
   const kinds = [];
   if (intent.damage !== undefined) kinds.push('attack');
-  if (intent.block) kinds.push('defend');
-  if (intent.strength) kinds.push('buff');
+  if (intent.block || intent.allyBlock) kinds.push('defend');
+  if (intent.strength || intent.allyStrength) kinds.push('buff');
   if (intent.weak || intent.vulnerable || intent.playerStrength || intent.playerDexterity || intent.soot) kinds.push('debuff');
   return kinds;
 };

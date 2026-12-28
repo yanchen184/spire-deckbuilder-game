@@ -133,3 +133,17 @@
     padding-bottom: 8px;
   }
 }
+
+/* 矮的橫向視窗（800×450）：途中畫面拿掉標題列與頁尾 */
+@media (min-width: 600px) and (max-height: 600px) {
+  .app:has(.map-screen, .shop-screen, .result-screen, .event-screen) .app-header { display: none; }
+  .app:has(.map-screen, .shop-screen, .result-screen, .event-screen) .app-toolbar { margin-top: 4px; padding: 0 12px; }
+  .app:has(.map-screen, .shop-screen, .result-screen, .event-screen) .app-toolbar :is(a, button) { min-height: 28px; padding-block: 2px; font-size: 13px; }
+  .app:has(.map-screen, .shop-screen, .result-screen, .event-screen) .game-container { padding: 4px 10px; }
+  .app:has(.map-screen, .shop-screen, .result-screen, .event-screen) .app-footer { display: none; }
+}
+
+/* 手機直式：戰鬥中拿掉標題列，讓手牌留在畫面裡 */
+@media (max-width: 768px) and (min-height: 601px) {
+  .app:has(.combat-screen) .app-header { display: none; }
+}

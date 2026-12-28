@@ -1,13 +1,16 @@
 import React from 'react';
+import Icon from '../../art/Icon';
 import './fx.css';
 
-const LABEL = { damage: (v) => `-${v}`, heal: (v) => `+${v}`, block: (v) => `+${v}🛡`, blocked: (v) => `🛡-${v}` };
+const SIGN = { damage: '-', burn: '-', heal: '+', block: '+', blocked: '-' };
+const ICON = { block: 'block', blocked: 'block', burn: 'burn' };
 
-const FloatingNumbers = ({ floats, side }) => (
+const FloatingNumbers = ({ floats, unit }) => (
   <div className="fx-floats" aria-hidden="true">
-    {floats.filter((f) => f.side === side).map((f, i) => (
-      <span key={f.id} className={`fx-float fx-${f.kind}`} style={{ '--fx-i': i % 3 }}>
-        {LABEL[f.kind](f.value)}
+    {floats.filter((f) => f.unit === unit).map((f) => (
+      <span key={f.id} className={`fx-float fx-${f.kind}`} style={{ '--fx-i': f.id % 3 }}>
+        {ICON[f.kind] && <Icon id={ICON[f.kind]} />}
+        {f.text ?? `${SIGN[f.kind] ?? ''}${f.value}`}
       </span>
     ))}
   </div>

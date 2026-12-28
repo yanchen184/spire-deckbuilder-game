@@ -1,33 +1,11 @@
 import React from 'react';
-import './EnergyDisplay.css';
 import { tr } from '../../i18n';
 
-const EnergyDisplay = ({ energy, maxEnergy }) => {
-  // 生成能量球
-  const energyOrbs = [];
-  
-  for (let i = 0; i < maxEnergy; i++) {
-    const isFilled = i < energy;
-    energyOrbs.push(
-      <div 
-        key={i} 
-        className={`energy-orb ${isFilled ? 'filled' : 'empty'}`}
-      >
-        {isFilled ? '⚡' : '○'}
-      </div>
-    );
-  }
-  
-  return (
-    <div className="energy-display">
-      <div className="energy-orbs">
-        {energyOrbs}
-      </div>
-      <div className="energy-text">
-        {energy} / {maxEnergy} {tr('能量', 'Energy')}
-      </div>
-    </div>
-  );
-};
+const EnergyDisplay = ({ energy, maxEnergy }) => (
+  <div className={`energy-display${energy === 0 ? ' is-empty' : ''}`} title={tr('能量：打出卡牌要付的費用，每回合補滿', 'Energy: pays for cards, refills every turn')}>
+    <span className="energy-text">{energy} / {maxEnergy}</span>
+    <span className="energy-label">{tr('能量', 'Energy')}</span>
+  </div>
+);
 
 export default EnergyDisplay;

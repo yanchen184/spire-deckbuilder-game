@@ -9,7 +9,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { unzipToTemp, serve, makeChecker, writeResult } from '../../tools/harness.mjs';
-import { FLOOR_PLAN, REST_BONUS_HEAL_RATIO } from '../../../src/game/reducer.js';
+import { REST_BONUS_HEAL_RATIO } from '../../../src/game/reducer.js';
+import { createShop } from '../../../src/game/shop.js';
+import { createRng } from '../../../src/game/rng.js';
 import { openCrazy, initialDownload, checkAdCycle, waitEvent, silent, formatEvents } from '../../tools/cg-harness.mjs';
 
 const SLUG = 'emberstair';
@@ -112,9 +114,14 @@ check('one click from home starts play (gameplay start)', (await waitEvent(event
 const dl = initialDownload(events, net);
 check('initial download <= 20 MB', dl && dl.gameBytes + dl.sdkBytes <= 20 * MB, dl ? `game ${(dl.gameBytes / 1024).toFixed(0)} KB + SDK ${(dl.sdkBytes / 1024).toFixed(0)} KB in ${dl.gameRequests} requests` : 'no gameplay start');
 
+check('map screen shows the climb with open steps', (await page.locator('.map-node.is-open').count()) >= 2);
+const mapText = await bodyText(page);
+check('map screen in English', !CJK.test(mapText), mapText.split('\n').slice(0, 2).join(' / '));
+await shot(page, '02-map.png');
+await page.locator('.map-node.is-open').first().click();
 await page.locator('.cg-coach').waitFor({ timeout: 5000 });
 check('in-combat tutorial shows on the first run', true);
-await shot(page, '02-tutorial.png');
+await shot(page, '03-tutorial.png');
 await page.getByRole('button', { name: 'Skip' }).click();
 check('tutorial can be skipped', (await page.locator('.cg-coach').count()) === 0);
 const combat = await bodyText(page);
@@ -146,7 +153,7 @@ await shot(page, '06-bonus-card.png');
 
 const beforeNext = events.length;
 await page.locator('.continue-button').click();
-check('next floor starts gameplay again', (await waitEvent(events, 'gameplay start', beforeNext)) >= 0);
+check('back on the map gameplay starts again', (await waitEvent(events, 'gameplay start', beforeNext)) >= 0);
 await page.waitForTimeout(800);
 check('no midgame within 3 minutes of the rewarded ad', !log.bridge.slice(idx).some((l) => l.includes('midgame ad started')));
 
@@ -174,8 +181,8 @@ await run2.browser.close();
 const restState = {
   ...victorySave.state,
   gameState: 'rest',
-  floor: 7,
-  currentEnemy: null,
+  floor: 6,
+  enemies: [],
   reward: null,
   hand: [],
   player: { ...victorySave.state.player, currentHealth: 10 },
@@ -192,7 +199,7 @@ await checkAdCycle(run3.page, run3.log.bridge, { type: 'rewarded', isPaused, che
 await run3.page.waitForTimeout(800);
 const afterRest = await readSave(run3.page);
 const maxHp = restState.player.maxHealth;
-check(`rewarded heal applied (${REST_BONUS_HEAL_RATIO * 100}% of max HP) and floor 8 started`, afterRest?.state?.floor === 8 && afterRest.state.player.currentHealth === Math.min(maxHp, 10 + Math.floor(maxHp * REST_BONUS_HEAL_RATIO)), `HP ${afterRest?.state?.player?.currentHealth}/${maxHp}, floor ${afterRest?.state?.floor}`);
+check(`rewarded heal applied (${REST_BONUS_HEAL_RATIO * 100}% of max HP) and back on the map`, afterRest?.state?.gameState === 'map' && afterRest.state.player.currentHealth === Math.min(maxHp, 10 + Math.floor(maxHp * REST_BONUS_HEAL_RATIO)), `HP ${afterRest?.state?.player?.currentHealth}/${maxHp}, floor ${afterRest?.state?.floor}`);
 collect(run3.log);
 await run3.browser.close();
 
@@ -222,8 +229,7 @@ collect(run4.log);
 await run4.browser.close();
 
 // ---- Run 5: happytime after beating the elite floor -------------------------
-const ELITE_FLOOR = FLOOR_PLAN.indexOf('elite') + 1;
-const eliteState = { ...combatSave.state, floor: ELITE_FLOOR, currentEnemy: { ...combatSave.state.currentEnemy, currentHealth: 1, block: 0 } };
+const eliteState = { ...combatSave.state, encounter: 'elite', enemies: combatSave.state.enemies.map((enemy) => ({ ...enemy, currentHealth: 1, block: 0 })) };
 const run5 = await openWithSave({ ...combatSave, state: eliteState }, { viewport: { width: 1280, height: 800 } });
 await run5.page.getByRole('button', { name: /Continue/ }).click();
 const before5 = run5.events.length;
@@ -252,6 +258,13 @@ let outside = await buttonsOutside(small.page);
 check('800x450 home: buttons inside the frame', outside.length === 0, outside.join(', '));
 await shot(small.page, '11-home-800x450.png');
 await small.page.locator('.cg-primary').click();
+await small.page.waitForTimeout(400);
+tiny = await smallText(small.page);
+check('800x450 map: all text >= 11px', tiny.length === 0, tiny.slice(0, 5).join(', '));
+outside = await buttonsOutside(small.page);
+check('800x450 map: every step inside the frame', outside.length === 0, outside.join(', '));
+await shot(small.page, '11-map-800x450.png');
+await small.page.locator('.map-node.is-open').first().click();
 await small.page.getByRole('button', { name: 'Skip' }).click();
 await small.page.waitForTimeout(600);
 tiny = await smallText(small.page);
@@ -261,6 +274,22 @@ check('800x450 combat: buttons inside the frame', outside.length === 0, outside.
 check('800x450 combat: no page scroll', await small.page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1));
 check('combat: no external links', (await externalLinks(small.page)) === 0);
 await shot(small.page, '12-combat-800x450.png');
+const shopRun = await readSave(small.page);
+const shopState = { ...shopRun.state, gameState: 'shop', gold: 400, enemies: [], hand: [], shop: createShop(createRng(9), shopRun.state.player) };
+await small.page.evaluate(([k, v]) => window.CGBridge.storage.setItem(k, v), [RUN_KEY, JSON.stringify({ ...shopRun, state: shopState })]);
+await small.page.reload();
+await small.page.getByRole('button', { name: /Continue/ }).click();
+await small.page.locator('.shop-screen').waitFor({ timeout: 5000 });
+await small.page.waitForTimeout(1000);
+const shopText = await bodyText(small.page);
+check('shop in English', !CJK.test(shopText), shopText.split('\n').slice(0, 3).join(' / '));
+tiny = await smallText(small.page);
+check('800x450 shop: all text >= 11px', tiny.length === 0, tiny.slice(0, 5).join(', '));
+outside = await buttonsOutside(small.page);
+check('800x450 shop: buttons inside the frame', outside.length === 0, outside.join(', '));
+await small.page.locator('.shop-slot.is-card .price-tag').first().click();
+check('shop: buying a card takes the gold and marks it sold', (await readSave(small.page)).state.gold === 400 - shopState.shop.items[0].price && /Sold/.test(await bodyText(small.page)));
+await shot(small.page, '13-shop-800x450.png');
 collect(small.log);
 await small.browser.close();
 

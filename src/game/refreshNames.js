@@ -2,7 +2,9 @@ import { cardById, cardsData } from '../data/cards.js';
 import { charactersData } from '../data/characters.js';
 import { enemiesData } from '../data/enemies.js';
 import { MOVES, spawnEnemy } from './enemyMoves.js';
+import { FLOORS_PER_ACT, actOfFloor, createAct } from './map.js';
 import { createRng } from './rng.js';
+import { GAME_STATE, initialState } from './state.js';
 
 const CARD_PILES = ['deck', 'hand', 'drawPile', 'discardPile', 'exhaustPile'];
 
@@ -82,22 +84,55 @@ const refreshReward = (reward) => ({
   ...(reward.bonusPick?.pickedCardId ? { bonusPick: { pickedCardId: cardId(reward.bonusPick.pickedCardId) } } : {})
 });
 
+/** 線性 11 層版本的樓層 → 長階地圖的樓層；5 與 9 是歇腳處、11 是首領。 */
+const LINEAR_FLOORS = { 1: 1, 2: 2, 3: 3, 4: 4, 5: 6, 6: 8, 7: 9, 8: 10, 9: 13, 10: 16, 11: 21 };
+
+/** 單一敵人、線性樓層的存檔換成現在的形狀：敵人變陣列、遺物變陣列、補一張地圖並站在對應樓層。 */
+const upgradeShape = (state) => {
+  const { currentEnemy, lastEnemyId, player, ...rest } = state;
+  const base = { ...initialState, ...rest };
+  if (!player) return { ...base, player: player ?? null };
+  const { relic, startingDeck, ...body } = player;
+  const upgraded = { ...body, relics: relic ? [relic] : [], powers: {}, exhausted: 0, skillsThisTurn: 0, extraDraws: 0 };
+  if (state.gameState === GAME_STATE.START || !state.floor) return { ...base, player: upgraded };
+  const floor = LINEAR_FLOORS[state.floor] ?? 1;
+  const map = createAct(createRng(state.seed ?? 1), actOfFloor(floor));
+  const node = map.rows[(floor - 1) % FLOORS_PER_ACT][0];
+  return {
+    ...base,
+    player: upgraded,
+    floor,
+    map,
+    nodeId: node.id,
+    visited: [node.id],
+    enemies: currentEnemy ? [{ ...currentEnemy, uid: 'e1' }] : [],
+    encounter: currentEnemy?.difficulty ?? 'easy'
+  };
+};
+
 /**
  * 存檔裡的卡牌、角色、敵人與招式帶著建立當時的名稱與說明；依 id 換成目前資料的文字，數值不動。
  * 舊版 id 依 LEGACY_IDS 換成目前的內容。戰鬥紀錄是已發生的訊息，維持原樣。
  */
 export const refreshNames = (state) => {
   if (!state) return state;
+  const outdated = !Array.isArray(state.enemies);
+  const renew = outdated ? (card) => {
+    const data = cardById(cardId(card.id));
+    return data ? { ...data, instanceId: card.instanceId } : card;
+  } : refreshCard;
   const piles = Object.fromEntries(CARD_PILES
     .filter((key) => Array.isArray(state[key]))
-    .map((key) => [key, state[key].map(refreshCard)]));
+    .map((key) => [key, state[key].map(renew)]));
   const { selectedCharacterId, reward } = state;
-  return {
+  const named = {
     ...state,
     ...piles,
     ...(selectedCharacterId ? { selectedCharacterId: LEGACY_IDS.characters[selectedCharacterId] ?? selectedCharacterId } : {}),
     ...(reward ? { reward: refreshReward(reward) } : {}),
-    player: state.player ? refreshPlayer(state.player) : state.player,
-    currentEnemy: state.currentEnemy ? refreshEnemy(state.currentEnemy, state.rng ?? state.seed ?? 1) : state.currentEnemy
+    player: state.player ? refreshPlayer(state.player) : state.player
   };
+  const seed = state.rng ?? state.seed ?? 1;
+  if (!outdated) return { ...named, enemies: state.enemies.map((enemy) => refreshEnemy(enemy, seed)) };
+  return upgradeShape({ ...named, currentEnemy: state.currentEnemy ? refreshEnemy(state.currentEnemy, seed) : null });
 };
