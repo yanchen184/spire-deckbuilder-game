@@ -1,0 +1,145 @@
+{
+ "byBot": {
+  "strong": {
+   "runs": 60,
+   "winRate": 0.567,
+   "meanFloor": 19.68,
+   "turnsPerRun": {
+    "p10": 37,
+    "p50": 52,
+    "p90": 70
+   },
+   "turnsPerCombat": {
+    "mean": 5.4,
+    "p90": 9,
+    "max": 15
+   },
+   "maxCardsPerTurn": 11,
+   "shopsPerRun": 2.62,
+   "relicsPerRun": 6.27,
+   "deckSize": 18.1,
+   "cardEntropy": 0.821
+  }
+ },
+ "byCharacter": {
+  "strong": {
+   "hearthguard": {
+    "runs": 20,
+    "winRate": 0.45,
+    "meanFloor": 19.7,
+    "turnsPerRun": {
+     "p10": 35,
+     "p50": 42,
+     "p90": 55
+    },
+    "turnsPerCombat": {
+     "mean": 4.58,
+     "p90": 8,
+     "max": 11
+    },
+    "maxCardsPerTurn": 5,
+    "shopsPerRun": 2.45,
+    "relicsPerRun": 5.95,
+    "deckSize": 17.9,
+    "cardEntropy": 0.829
+   },
+   "ashwalker": {
+    "runs": 20,
+    "winRate": 0.55,
+    "meanFloor": 19.55,
+    "turnsPerRun": {
+     "p10": 42,
+     "p50": 57,
+     "p90": 72
+    },
+    "turnsPerCombat": {
+     "mean": 5.65,
+     "p90": 9,
+     "max": 14
+    },
+    "maxCardsPerTurn": 11,
+    "shopsPerRun": 2.6,
+    "relicsPerRun": 6.3,
+    "deckSize": 18.3,
+    "cardEntropy": 0.866
+   },
+   "steamwright": {
+    "runs": 20,
+    "winRate": 0.7,
+    "meanFloor": 19.8,
+    "turnsPerRun": {
+     "p10": 49,
+     "p50": 57,
+     "p90": 71
+    },
+    "turnsPerCombat": {
+     "mean": 6.02,
+     "p90": 10,
+     "max": 15
+    },
+    "maxCardsPerTurn": 7,
+    "shopsPerRun": 2.8,
+    "relicsPerRun": 6.55,
+    "deckSize": 18.1,
+    "cardEntropy": 0.853
+   }
+  }
+ },
+ "characterWinRateSpread": 0.25
+}
+┌─────────┬───────────────────┬───────────────┬────────────┬─────────┬──────────┬────────┬────────────────┬─────────┬─────────┬──────┐
+│ (index) │ id                │ character     │ rarity     │ offered │ pickRate │ bought │ playsPerHolder │ holders │ winRate │ lift │
+├─────────┼───────────────────┼───────────────┼────────────┼─────────┼──────────┼────────┼────────────────┼─────────┼─────────┼──────┤
+│ 0       │ 'follow_through'  │ 'hearthguard' │ 'common'   │ 38      │ 87       │ 1      │ 19.9           │ 17      │ 47      │ 2    │
+│ 1       │ 'bulwark_charge'  │ 'hearthguard' │ 'uncommon' │ 44      │ 57       │ 0      │ 8.5            │ 15      │ 33      │ -12  │
+│ 2       │ 'stoke_core'      │ 'hearthguard' │ 'uncommon' │ 29      │ 62       │ 1      │ 5.7            │ 13      │ 38      │ -7   │
+│ 3       │ 'hammer_rhythm'   │ 'hearthguard' │ 'common'   │ 29      │ 10       │ 0      │ 10.3           │ 4       │ 100     │ 55   │
+│ 4       │ 'guard_swing'     │ 'hearthguard' │ 'common'   │ 22      │ 36       │ 2      │ 12.6           │ 7       │ 43      │ -2   │
+│ 5       │ 'smother_slam'    │ 'hearthguard' │ 'common'   │ 39      │ 77       │ 4      │ 13.9           │ 16      │ 50      │ 5    │
+│ 6       │ 'forge_wall'      │ 'hearthguard' │ 'common'   │ 24      │ 0        │ 0      │ 4              │ 1       │ 100     │ 55   │
+│ 7       │ 'cinder_prick'    │ 'ashwalker'   │ 'common'   │ 20      │ 20       │ 0      │ 13.8           │ 5       │ 80      │ 25   │
+│ 8       │ 'ash_step'        │ 'ashwalker'   │ 'common'   │ 19      │ 16       │ 0      │ 9.3            │ 3       │ 33      │ -22  │
+│ 9       │ 'choking_jab'     │ 'ashwalker'   │ 'common'   │ 30      │ 90       │ 1      │ 27.1           │ 14      │ 50      │ -5   │
+│ 10      │ 'kindle'          │ 'ashwalker'   │ 'uncommon' │ 49      │ 0        │ 0      │ 0              │ 0       │ null    │ null │
+│ 11      │ 'poised_stance'   │ 'ashwalker'   │ 'uncommon' │ 36      │ 28       │ 0      │ 6.8            │ 9       │ 78      │ 23   │
+│ 12      │ 'quick_ember'     │ 'ashwalker'   │ 'common'   │ 28      │ 14       │ 1      │ 24             │ 5       │ 80      │ 25   │
+│ 13      │ 'flicker_knife'   │ 'ashwalker'   │ 'common'   │ 25      │ 24       │ 0      │ 15.2           │ 6       │ 50      │ -5   │
+│ 14      │ 'pressure_shot'   │ 'steamwright' │ 'common'   │ 33      │ 55       │ 3      │ 17.4           │ 14      │ 64      │ -6   │
+│ 15      │ 'rivet_burst'     │ 'steamwright' │ 'common'   │ 35      │ 71       │ 3      │ 24.5           │ 15      │ 80      │ 10   │
+│ 16      │ 'brass_plating'   │ 'steamwright' │ 'common'   │ 34      │ 38       │ 1      │ 14.1           │ 11      │ 64      │ -6   │
+│ 17      │ 'safety_valve'    │ 'steamwright' │ 'uncommon' │ 36      │ 8        │ 0      │ 12.3           │ 3       │ 33      │ -37  │
+│ 18      │ 'overpressure'    │ 'steamwright' │ 'uncommon' │ 28      │ 7        │ 0      │ 3.5            │ 2       │ 50      │ -20  │
+│ 19      │ 'sweeping_haft'   │ 'hearthguard' │ 'common'   │ 34      │ 12       │ 0      │ 5              │ 6       │ 67      │ 22   │
+│ 20      │ 'rampart_breaker' │ 'hearthguard' │ 'common'   │ 29      │ 14       │ 0      │ 10             │ 3       │ 33      │ -12  │
+│ 21      │ 'ember_tithe'     │ 'hearthguard' │ 'common'   │ 27      │ 37       │ 0      │ 5.4            │ 9       │ 44      │ -1   │
+│ 22      │ 'tempered_blow'   │ 'hearthguard' │ 'common'   │ 28      │ 0        │ 0      │ 8              │ 2       │ 50      │ 5    │
+│ 23      │ 'ring_the_anvil'  │ 'hearthguard' │ 'common'   │ 27      │ 63       │ 1      │ 13.2           │ 11      │ 45      │ 0    │
+│ 24      │ 'pyre_oath'       │ 'hearthguard' │ 'uncommon' │ 39      │ 36       │ 0      │ 3.7            │ 12      │ 33      │ -12  │
+│ 25      │ 'ashen_mail'      │ 'hearthguard' │ 'uncommon' │ 45      │ 13       │ 0      │ 3              │ 5       │ 20      │ -25  │
+│ 26      │ 'spiked_bulwark'  │ 'hearthguard' │ 'uncommon' │ 36      │ 50       │ 1      │ 5.9            │ 14      │ 50      │ 5    │
+│ 27      │ 'last_coal'       │ 'hearthguard' │ 'uncommon' │ 36      │ 0        │ 0      │ 0              │ 0       │ null    │ null │
+│ 28      │ 'banked_wall'     │ 'hearthguard' │ 'rare'     │ 52      │ 4        │ 0      │ 2.5            │ 2       │ 100     │ 55   │
+│ 29      │ 'furnace_roar'    │ 'hearthguard' │ 'rare'     │ 52      │ 35       │ 0      │ 6.9            │ 15      │ 40      │ -5   │
+│ 30      │ 'split_knives'    │ 'ashwalker'   │ 'common'   │ 24      │ 33       │ 1      │ 14.3           │ 7       │ 57      │ 2    │
+│ 31      │ 'cinder_veil'     │ 'ashwalker'   │ 'common'   │ 24      │ 50       │ 2      │ 20.1           │ 8       │ 50      │ -5   │
+│ 32      │ 'smoke_trail'     │ 'ashwalker'   │ 'common'   │ 31      │ 39       │ 2      │ 20.7           │ 11      │ 45      │ -10  │
+│ 33      │ 'ember_dance'     │ 'ashwalker'   │ 'common'   │ 27      │ 26       │ 0      │ 13.1           │ 7       │ 43      │ -12  │
+│ 34      │ 'phantom_step'    │ 'ashwalker'   │ 'common'   │ 27      │ 74       │ 3      │ 58.2           │ 14      │ 79      │ 24   │
+│ 35      │ 'burnt_offering'  │ 'ashwalker'   │ 'common'   │ 28      │ 21       │ 2      │ 47.1           │ 7       │ 29      │ -26  │
+│ 36      │ 'fan_the_flames'  │ 'ashwalker'   │ 'uncommon' │ 39      │ 15       │ 0      │ 4.3            │ 6       │ 67      │ 12   │
+│ 37      │ 'flashover'       │ 'ashwalker'   │ 'uncommon' │ 47      │ 0        │ 0      │ 0              │ 0       │ null    │ null │
+│ 38      │ 'smolder_cloak'   │ 'ashwalker'   │ 'uncommon' │ 41      │ 68       │ 4      │ 12.2           │ 18      │ 56      │ 1    │
+│ 39      │ 'keen_rhythm'     │ 'ashwalker'   │ 'rare'     │ 49      │ 96       │ 2      │ 13.3           │ 20      │ 55      │ 0    │
+│ 40      │ 'wildfire'        │ 'ashwalker'   │ 'rare'     │ 56      │ 0        │ 0      │ 0              │ 0       │ null    │ null │
+│ 41      │ 'scald_spray'     │ 'steamwright' │ 'common'   │ 34      │ 6        │ 0      │ 9              │ 2       │ 50      │ -20  │
+│ 42      │ 'pressure_plate'  │ 'steamwright' │ 'common'   │ 33      │ 70       │ 3      │ 14.6           │ 16      │ 75      │ 5    │
+│ 43      │ 'cog_cascade'     │ 'steamwright' │ 'common'   │ 42      │ 36       │ 0      │ 20.6           │ 10      │ 80      │ 10   │
+│ 44      │ 'scrap_feed'      │ 'steamwright' │ 'common'   │ 33      │ 12       │ 0      │ 11.2           │ 5       │ 100     │ 30   │
+│ 45      │ 'heated_coil'     │ 'steamwright' │ 'common'   │ 32      │ 13       │ 0      │ 7.5            │ 4       │ 50      │ -20  │
+│ 46      │ 'rivet_storm'     │ 'steamwright' │ 'uncommon' │ 36      │ 0        │ 0      │ 0              │ 0       │ null    │ null │
+│ 47      │ 'boiler_hymn'     │ 'steamwright' │ 'uncommon' │ 39      │ 82       │ 1      │ 10.6           │ 17      │ 71      │ 1    │
+│ 48      │ 'relief_port'     │ 'steamwright' │ 'uncommon' │ 49      │ 47       │ 1      │ 6.1            │ 18      │ 67      │ -3   │
+│ 49      │ 'blowdown'        │ 'steamwright' │ 'uncommon' │ 34      │ 3        │ 0      │ 11             │ 1       │ 0       │ -70  │
+│ 50      │ 'brass_sentry'    │ 'steamwright' │ 'rare'     │ 53      │ 66       │ 0      │ 10.4           │ 18      │ 78      │ 8    │
+│ 51      │ 'kettle_burst'    │ 'steamwright' │ 'rare'     │ 49      │ 0        │ 0      │ 0              │ 0       │ null    │ null │
+└─────────┴───────────────────┴───────────────┴────────────┴─────────┴──────────┴────────┴────────────────┴─────────┴─────────┴──────┘

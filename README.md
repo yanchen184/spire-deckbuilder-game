@@ -1,16 +1,17 @@
 # 燼光長階 Emberstair
 [![Deploy to Cloudflare](https://github.com/yanchen184/spire-deckbuilder-game/actions/workflows/deploy.yml/badge.svg)](https://github.com/yanchen184/spire-deckbuilder-game/actions/workflows/deploy.yml)
 
-原創的爬塔牌組構築卡牌遊戲：選一位旅人，一層層登上燼光長階，用卡牌打倒擋路的敵人、在勝利後挑牌強化牌組。
+原創的爬塔牌組構築卡牌遊戲：選一位旅人，在分岔的長階上挑路線，用卡牌打倒敵人、用金幣在商店強化牌組，擊敗三段長階的首領。
 
 ![桌機 1440 戰鬥畫面](docs/images/combat-desktop.png)
 
 ## 版本信息
 
-當前版本：**v0.3.0**
+當前版本：**v0.4.0**
 
 ### 更新日誌
 
+- **v0.4.0**：21 層分岔地圖、商店、途中事件、藥水與 10 件遺物；33 張新卡；一次最多三隻敵人；拖曳出牌、打擊演出與音效
 - **v0.3.0**：11 層爬塔（菁英、歇腳處、首領）、起始遺物、敵人被動與多段攻擊、bot 自我對戰平衡（強 bot 勝率 0.53–0.60）、戰鬥畫面桌機／手機重排、結算頁「回遊戲王大廳」；改名為燼光長階，角色、敵人、卡牌、遺物改為原創名稱與設定
 - **v0.2.0**：添加卡牌雙擊功能，解決卡牌點擊反應問題
 - **v0.1.0**：初始版本，基本遊戲功能
@@ -19,9 +20,19 @@
 
 🎮 [開始遊戲](https://spire.yanchen.app/)（預設用遊戲王大廳帳號；本機遊玩：https://spire.yanchen.app/#local）
 
+## 畫面
+
+出牌互動（正式站實錄，[mp4](docs/images/shop-r3/card-play.mp4)）：
+
+![拖曳出牌與敵人回合](docs/images/shop-r3/card-play.gif)
+
+| 商店 | 地圖 | 手機 |
+|---|---|---|
+| ![商店](docs/images/shop-r3/1440-shop-sold.png) | ![地圖](docs/images/shop-r3/1440-map.png) | ![手機戰鬥](docs/images/shop-r3/390-combat.png) |
+
 ## 影片
 
-2026-12-21 用 Playwright 錄正式站真實畫面：從遊戲王大廳登入 → 開出燼光長階 → 選角 → 打完第 1 層 → 挑獎勵卡 → 繼續前進到第 2 層，原速無剪接，帳號欄位已遮蓋。下方 GIF 為 8 fps 預覽，點圖開 mp4 原檔；兩支也在 [播放頁](https://html.yanchen.app/spire-videos/)。
+v0.3.0 的畫面，2026-12-21 用 Playwright 錄正式站：從遊戲王大廳登入 → 開出燼光長階 → 選角 → 打完第 1 層 → 挑獎勵卡 → 繼續前進到第 2 層，原速無剪接，帳號欄位已遮蓋。下方 GIF 為 8 fps 預覽，點圖開 mp4 原檔；兩支也在 [播放頁](https://html.yanchen.app/spire-videos/)。
 
 | 桌機 1440×900（40 秒） | 手機 390×844（43 秒） |
 |---|---|
@@ -33,20 +44,40 @@
 
 | 角色 | 生命 | 起始遺物 | 玩法 |
 |------|------|----------|------|
-| 爐心騎士 | 80 | 餘燼爐心：戰鬥勝利回復 6 點生命 | 力量與重擊 |
-| 霧刃旅人 | 70 | 霧行斗篷：每場戰鬥第 1 回合多抽 2 張 | 中毒與閃避 |
-| 發條占星師 | 75 | 裂紋星盤：每場戰鬥開始時凝聚 1 顆雷珠 | 雷珠：每回合結束放電，引爆時造成大傷害 |
+| 爐心騎士 | 84 | 鼓風爐心：每回合第一張攻擊牌多 5 點傷害 | 熱度、消耗觸發、格擋轉傷害 |
+| 霧刃旅人 | 62 | 燼步節拍：每回合每打出第 3 張牌抽 1 張 | 灼燒堆疊與引爆、連鎖抽牌 |
+| 蒸汽匠師 | 58 | 黃銅壓力錶：每場戰鬥開始有 3 點蒸汽壓 | 蒸汽壓化為格擋，或一次洩壓重擊 |
 
-- 11 層長階：第 5 層菁英、第 7、10 層歇腳處（回復 30% 生命）、第 11 層首領青銅門衛
-- 敵人會預告意圖；部分敵人有被動（激怒、尖刺、蜷縮、沉睡）
-- 卡牌分攻擊、技能、能力三類；勝利後從三張牌中挑一張加入牌組
-- 遊戲王大廳帳號登入（戰績記在服務端）；`#local` 為本機遊玩
+| 節點 | 內容 |
+|------|------|
+| 戰鬥／精英 | 給金幣與三選一卡牌；精英另給遺物 |
+| 商店 | 5 張卡（1 張半價）、3 件遺物、2 瓶藥水；刪卡 50 金幣起，每次加 25 |
+| 事件 | 選一個選項，得失都寫在按鈕上 |
+| 歇腳處 | 回復 35% 生命，或最大生命加 6 |
+| 首領 | 每段 7 層的最後一層，共三段 21 層 |
+
+遊戲王大廳帳號登入（戰績記在服務端）；`#local` 為本機遊玩。
 
 ## 操作說明
 
-- **選擇角色**：點擊角色卡片
-- **使用卡牌**：雙擊卡牌（需要足夠的能量）
-- **結束回合**：點擊「結束回合」按鈕
+| 動作 | 滑鼠／觸控 | 鍵盤 |
+|------|------|------|
+| 攻擊牌 | 拖到怪物身上，或點牌再點怪物 | 左右鍵換目標，數字鍵出牌 |
+| 其他牌 | 往上拖出手牌區，或點兩次 | 數字鍵 |
+| 取消選牌 | 放回手牌區 | Esc |
+| 結束回合 | 「結束回合」按鈕 | E |
+
+## 平衡數據
+
+機器人每角色 300 局（`node scripts/simulate.mjs 300 strong --cards`）：
+
+| 角色 | 通關率 | 一回合最多出牌 |
+|------|------|------|
+| 爐心騎士 | 52% | 8 |
+| 霧刃旅人 | 65% | 15 |
+| 蒸汽匠師 | 62% | 8 |
+
+每張新卡的選用率：[20 局報表](docs/images/shop-r3/bot-20-runs.txt)。
 
 ## 技術棧
 
@@ -69,7 +100,7 @@
    |------|------|
    | `npm test` | 規則、reducer、畫面（Vitest） |
    | `npm run test:server` | 服務端 API 與對局 |
-   | `npm run test:layout` | 390 與 1440 寬的手牌版面（Playwright，自動起 Vite） |
+   | `npm run test:layout` | 390 到 1440 寬與 800×450 的戰鬥版面（Playwright，自動起 Vite） |
    | `npm run test:lobby` | 大廳帳號整合（需要本機 game-lobby repo） |
 
 4. 部署到 Cloudflare（Worker `spire`，網域 spire.yanchen.app；需先 `npx wrangler login` 或設 `CLOUDFLARE_API_TOKEN`）：`npm run deploy`
@@ -80,13 +111,13 @@ push 到 `main` 時 GitHub Actions 會跑測試與建置；repo 有 `CLOUDFLARE_
 
 | 路徑 | 內容 |
 |------|------|
-| `src/components` | 畫面元件（`screens` 各畫面、`combat` 戰鬥） |
+| `src/components` | 畫面元件（`screens` 各畫面、`combat` 戰鬥、`run` 狀態列與牌組、`art` 圖像） |
 | `src/contexts` | 本機與大廳模式的狀態提供者 |
-| `src/data` | 角色、卡牌、敵人資料 |
-| `src/game` | 純 reducer、規則、遺物、敵人招式、種子亂數、bot 與指標 |
+| `src/data` | 角色、卡牌、敵人、藥水、事件資料 |
+| `src/game` | 純 reducer、規則、地圖、商店、遺物、敵人招式、種子亂數、bot 與指標 |
 | `src/lobby` | 大廳帳號登入與服務端 API 呼叫 |
 | `server` | Cloudflare Worker 服務端（帳號、對局、戰績） |
-| `scripts/simulate.mjs` | bot 自我對戰統計：`node scripts/simulate.mjs [每角色局數]` |
+| `scripts/simulate.mjs` | bot 自我對戰統計：`node scripts/simulate.mjs [每角色局數] [strong,weak,mixed] [--cards]` |
 
 ## 許可證
 
